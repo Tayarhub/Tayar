@@ -143,6 +143,7 @@
   .sec-t { font-size: 12px; font-weight: 900; margin: 12px 0 6px; }
   .toast { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 70px); inset-inline: 16px; margin: auto; max-width: 420px; background: var(--brand); color: var(--brand-text); padding: 10px 14px; border-radius: 14px; font-weight: 800; font-size: 13px; text-align: center; z-index: 60; opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; }
   .toast.show { opacity: 1; transform: none; }
+  .diag { margin-top: 10px; font-size: 12px; background: var(--panel); border-radius: 12px; padding: 10px; line-height: 1.9; word-break: break-word; }
   .empty { text-align: center; color: var(--sub); padding: 30px 10px; font-weight: 700; }
   .banner { background: rgba(244,63,94,.12); border: 1px solid rgba(244,63,94,.35); color: var(--bad); border-radius: 12px; padding: 8px 10px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
   .gcard { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; }
@@ -171,6 +172,8 @@
       <label class="chk"><input id="lg-remember" type="checkbox" checked /> تذكر دخولي على الجهاز ده</label>
       <button id="lg-submit" class="btn primary" type="submit">دخول</button>
     </form>
+    <button id="lg-diag" type="button" class="btn" style="width:100%;margin-top:10px">🩺 فحص الاتصال</button>
+    <div id="diag-out" class="diag hidden"></div>
   </div>
 </div>
 
@@ -355,21 +358,74 @@
     lsSet(KEYS.theme, dark ? "light" : "dark"); applyTheme(); renderMore();
   }
 
-  /* ===================== JSONP ===================== */
-  function jsonp(url, params) {
+  /* ===================== transport: script (JSONP) ثم fetch احتياطي ===================== */
+  function jsonpScript(url, params) {
     return new Promise(function (resolve, reject) {
       if (!url || url.indexOf("https://script.google.com/") !== 0) { reject(new Error("رابط الباك إند غير صحيح")); return; }
       var cb = "tayarM_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
       var script = document.createElement("script"), settled = false;
-      var timer = setTimeout(function () { if (settled) return; settled = true; cleanup(); reject(new Error("انتهت مهلة الاتصال — تأكد من النت ومن نشر الباك إند (Anyone + New version)")); }, 20000);
+      var timer = setTimeout(function () { if (settled) return; settled = true; cleanup(); reject(new Error("انتهت مهلة الاتصال")); }, 15000);
       function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (script.parentNode) script.parentNode.removeChild(script); }
       window[cb] = function (payload) { if (settled) return; settled = true; cleanup(); resolve(payload); };
       var q = new URLSearchParams(Object.assign({}, params || {}, { callback: cb }));
       script.async = true;
       script.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + q.toString();
-      script.onerror = function () { if (settled) return; settled = true; cleanup(); reject(new Error("تعذر تحميل الرد من الباك إند — راجع الرابط والنشر")); };
+      script.onerror = function () { if (settled) return; settled = true; cleanup(); reject(new Error("تعذر تحميل الرد (script)")); };
       document.head.appendChild(script);
     });
+  }
+  function fetchJson(url, params) {
+    var q = new URLSearchParams(params || {});
+    var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    return fetch(url + (url.indexOf("?") >= 0 ? "&" : "?") + q.toString(), { method: "GET", redirect: "follow", credentials: "omit", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+      .then(function (txt) { try { return JSON.parse(txt); } catch (e) { throw new Error("الرد مش JSON (غالباً صفحة تسجيل دخول جوجل)"); } })
+      .catch(function (e) { clearTimeout(timer); throw e; });
+  }
+  function jsonp(url, params) {
+    return jsonpScript(url, params).catch(function (e1) {
+      return fetchJson(url, params).catch(function (e2) {
+        throw new Error((e1 && e1.message ? e1.message : "فشل script") + " • بديل fetch: " + (e2 && e2.message ? e2.message : "فشل") + " — اضغط «فحص الاتصال» في شاشة الدخول");
+      });
+    });
+  }
+
+  function shortUA() {
+    var ua = navigator.userAgent || "", name = "متصفح";
+    if (navigator.brave) name = "Brave";
+    else if (/SamsungBrowser/i.test(ua)) name = "Samsung Internet";
+    else if (/FxiOS|Firefox/i.test(ua)) name = "Firefox";
+    else if (/EdgA|EdgiOS|Edg\//i.test(ua)) name = "Edge";
+    else if (/OPR|Opera/i.test(ua)) name = "Opera";
+    else if (/CriOS|Chrome/i.test(ua)) name = "Chrome";
+    else if (/Safari/i.test(ua)) name = "Safari";
+    var os = /iPhone|iPad|iPod/i.test(ua) ? "iOS" : /Android/i.test(ua) ? "Android" : /Windows/i.test(ua) ? "Windows" : "";
+    return name + (os ? " / " + os : "");
+  }
+  function runDiagnostics() {
+    var out = $("diag-out"), lines = [];
+    out.classList.remove("hidden");
+    function add(ok, t) { lines.push((ok ? "✅ " : "❌ ") + t); out.innerHTML = lines.map(esc).join("<br>"); }
+    add(navigator.onLine !== false, "الإنترنت: " + (navigator.onLine !== false ? "متصل" : "غير متصل"));
+    add(true, "المتصفح: " + shortUA());
+    add(window.isSecureContext !== false, "الصفحة: " + location.protocol + "//" + location.host);
+    var scriptOk = false, fetchOk = false, fetchErr = "", t0 = Date.now();
+    return jsonpScript(S.url, { action: "ping" }).then(function (r) {
+      scriptOk = !!(r && r.status === "ok");
+      add(scriptOk, "اتصال script: " + (scriptOk ? "تمام (" + (Date.now() - t0) + "ms)" : "رد غير متوقع"));
+    }).catch(function (e) { add(false, "اتصال script: " + (e && e.message)); })
+      .then(function () { t0 = Date.now(); return fetchJson(S.url, { action: "ping" }); })
+      .then(function (r) { fetchOk = !!(r && r.status === "ok"); add(fetchOk, "اتصال fetch: " + (fetchOk ? "تمام (" + (Date.now() - t0) + "ms)" : "رد غير متوقع")); })
+      .catch(function (e) { fetchErr = (e && e.message) || ""; add(false, "اتصال fetch: " + fetchErr); })
+      .then(function () {
+        var msg = scriptOk || fetchOk
+          ? (scriptOk && fetchOk ? "الاتصال سليم. لو الدخول بيفشل راجع اسم المستخدم والـ PIN." : "التطبيق هيشتغل: بيستخدم الطريقة اللي نجحت تلقائياً.")
+          : (/JSON/.test(fetchErr)
+            ? "الرابط بيرجّع صفحة تسجيل دخول جوجل على الموبايل ده. راجع في Apps Script إن Who has access = Anyone (مش Anyone with Google account) واعمل New version. ولو حساب شركة، ممكن مسؤول Workspace مانع الإتاحة العامة."
+            : "الاتجاهين فشلوا: المتصفح أو الشبكة بيحجبوا script.google.com. جرّب متصفح تاني (Chrome)، أو أوقف حماية التتبع/مانع الإعلانات للموقع، أو غيّر الشبكة (واي فاي ↔ بيانات)، أو راجع DNS الخاص في إعدادات الموبايل.");
+        add(scriptOk || fetchOk, msg);
+      });
   }
 
   /* ===================== sheet (bottom) ===================== */
@@ -888,6 +944,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme();
     $("login-form").addEventListener("submit", function (e) { e.preventDefault(); login($("lg-user").value.trim(), $("lg-pin").value.trim(), $("lg-remember").checked); });
+    $("lg-diag").addEventListener("click", function () { runDiagnostics(); });
     $("btn-refresh").addEventListener("click", function () { refreshActive(true); });
     document.querySelectorAll("#nav button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
     $("sh-close").addEventListener("click", function () { closeSheet(); });
@@ -928,7 +985,7 @@
     if (saved && saved.user && saved.pin) { $("lg-user").value = saved.user; $("lg-pin").value = saved.pin; login(saved.user, saved.pin, true); }
   });
 
-  window.TAYAR = { S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
+  window.TAYAR = { jsonp: jsonp, jsonpScript: jsonpScript, fetchJson: fetchJson, runDiagnostics: runDiagnostics, S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
 })();
 </script>
 </body>
