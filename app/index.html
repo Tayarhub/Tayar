@@ -474,7 +474,7 @@
         </section>
 
         <div class="t-card rounded-2xl p-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2">
             <input id="ss-search" type="text" placeholder="بحث بكود الطيار أو الاسم..." class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
             <select id="ss-filter-selection" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
               <option value="">كل المناديب</option>
@@ -492,6 +492,7 @@
               <option value="yes">اختاروا اليوم ده</option>
               <option value="no">لم يختاروا اليوم ده</option>
             </select>
+            <input id="ss-filter-minhours" type="number" min="0" step="1" inputmode="numeric" placeholder="ساعات أقل من..." title="يعرض اللي إجمالي ساعاته أقل من الرقم ده (ولو اخترت يوم: ساعات اليوم ده)" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
           </div>
         </div>
 
@@ -520,14 +521,15 @@
           </div>
         </div>
 
-        <section class="grid grid-cols-3 gap-1.5">
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold t-sub leading-tight">المعروض</div><div id="hc-kpi-shown" class="ltr-num text-base font-black leading-tight">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 leading-tight">عقد مفتوح</div><div id="hc-kpi-open" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-rose-600 dark:text-rose-400 leading-tight">عقد مقفول</div><div id="hc-kpi-closed" class="ltr-num text-base font-black leading-tight text-rose-600 dark:text-rose-400">0</div></div>
+          <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">مفقود</div><div id="hc-kpi-missing" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div></div>
         </section>
 
         <div class="t-card rounded-2xl p-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2">
             <input id="hc-search" type="text" placeholder="بحث بكود الطيار أو الاسم..." class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
             <select id="hc-filter-state" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
               <option value="open" selected>عقد مفتوح</option>
@@ -538,6 +540,11 @@
             <select id="hc-filter-supervisor" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المشرفين</option></select>
             <select id="hc-filter-manager" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل مديري المناطق</option></select>
             <select id="hc-filter-vehicle" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المركبات</option></select>
+            <select id="hc-filter-missing" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
+              <option value="">مفقود وغير مفقود</option>
+              <option value="no">غير المفقودين</option>
+              <option value="yes">المفقودين فقط</option>
+            </select>
           </div>
         </div>
 
@@ -559,6 +566,7 @@
                   <th class="py-2 px-2.5 whitespace-nowrap">نقاط الفتح</th>
                   <th class="py-2 px-2.5 whitespace-nowrap">نهاية العقد</th>
                   <th class="py-2 px-2.5 whitespace-nowrap">الحالة</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap">إجراء</th>
                 </tr>
               </thead>
               <tbody id="hc-tbody" class="divide-y t-border text-xs"></tbody>
@@ -1134,7 +1142,10 @@
       const supF = val("hc-filter-supervisor");
       const mgrF = val("hc-filter-manager");
       const vehF = val("hc-filter-vehicle");
+      const missF = val("hc-filter-missing");
       return state.headcount.rows.filter((r) => {
+        if (missF === "no" && r.missing) return false;
+        if (missF === "yes" && !r.missing) return false;
         if (stF === "open" && r.contractState !== HC_OPEN) return false;
         if (stF === "closed" && r.contractState !== HC_CLOSED) return false;
         if (zoneF && (r.zone || "") !== zoneF) return false;
@@ -1169,28 +1180,30 @@
       const map = {};
       rows.forEach((r) => {
         const k = keyFn(r) || "--";
-        if (!map[k]) map[k] = { key: k, open: 0, closed: 0, total: 0 };
+        if (!map[k]) map[k] = { key: k, open: 0, closed: 0, missing: 0, total: 0 };
         map[k].total += 1;
         if (r.contractState === HC_OPEN) map[k].open += 1;
         else if (r.contractState === HC_CLOSED) map[k].closed += 1;
+        if (r.missing) map[k].missing += 1;
       });
       const list = Object.values(map).sort((a, b) => b.total - a.total);
       if (!list.length) return "";
-      const tot = list.reduce((a, g) => ({ open: a.open + g.open, closed: a.closed + g.closed, total: a.total + g.total }), { open: 0, closed: 0, total: 0 });
+      const tot = list.reduce((a, g) => ({ open: a.open + g.open, closed: a.closed + g.closed, missing: a.missing + g.missing, total: a.total + g.total }), { open: 0, closed: 0, missing: 0, total: 0 });
       const rowHtml = (g, isTotal) => `
         <tr class="${isTotal ? "t-panel font-black" : "hover:bg-zinc-500/5"}">
           <td class="py-2 px-3 font-extrabold whitespace-nowrap">${isTotal ? "الإجمالي" : escHtml(g.key)}</td>
           <td class="py-2 px-3 ltr-num text-emerald-600 dark:text-emerald-400 font-bold">${g.open}</td>
           <td class="py-2 px-3 ltr-num text-rose-600 dark:text-rose-400 font-bold">${g.closed}</td>
+          <td class="py-2 px-3 ltr-num ${g.missing ? "text-amber-600 dark:text-amber-400 font-black" : "t-sub"}">${g.missing}</td>
           <td class="py-2 px-3 ltr-num font-black">${g.total}</td>
         </tr>`;
       return `
         <div class="space-y-2">
           <div class="text-xs font-black">${title}</div>
           <div class="overflow-x-auto custom-scroll">
-            <table class="w-full min-w-[320px] text-right border-collapse text-xs">
+            <table class="w-full min-w-[380px] text-right border-collapse text-xs">
               <thead><tr class="t-panel border-b t-border text-[11px] font-black t-sub">
-                <th class="py-2 px-3">الاسم</th><th class="py-2 px-3">مفتوح</th><th class="py-2 px-3">مقفول</th><th class="py-2 px-3">الإجمالي</th>
+                <th class="py-2 px-3">الاسم</th><th class="py-2 px-3">مفتوح</th><th class="py-2 px-3">مقفول</th><th class="py-2 px-3">مفقود</th><th class="py-2 px-3">الإجمالي</th>
               </tr></thead>
               <tbody class="divide-y t-border">
                 ${list.map((g) => rowHtml(g, false)).join("")}
@@ -1206,6 +1219,8 @@
       const tbody = document.getElementById("hc-tbody");
       if (!tbody) return;
       const role = state.currentUser?.role || "";
+      const canMark = role !== "Monitoring_Supervisor";
+      const colSpan = 9;
 
       const loadedEl = document.getElementById("hc-loaded-at");
       if (loadedEl) loadedEl.textContent = hc.loadedAt ? "آخر تحميل: " + new Date(hc.loadedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1216,10 +1231,12 @@
       const shown = hcFilteredRows(false);
       const openCount = noState.filter((r) => r.contractState === HC_OPEN).length;
       const closedCount = noState.filter((r) => r.contractState === HC_CLOSED).length;
+      const missingCount = noState.filter((r) => r.missing).length;
 
       document.getElementById("hc-kpi-shown").textContent = shown.length;
       document.getElementById("hc-kpi-open").textContent = openCount;
       document.getElementById("hc-kpi-closed").textContent = closedCount;
+      document.getElementById("hc-kpi-missing").textContent = missingCount;
       const navCount = document.getElementById("nav-count-headcount");
       if (navCount) navCount.textContent = hc.rows.filter((r) => r.contractState === HC_OPEN).length;
 
@@ -1232,15 +1249,15 @@
       }
 
       if (hc.loading && !hc.rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center t-sub font-bold">جاري تحميل الهيدكاونت...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center t-sub font-bold">جاري تحميل الهيدكاونت...</td></tr>`;
         return;
       }
       if (hc.error && !hc.rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-rose-600 dark:text-rose-400 font-bold">${escHtml(hc.error)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-rose-600 dark:text-rose-400 font-bold">${escHtml(hc.error)}</td></tr>`;
         return;
       }
       if (!shown.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center t-sub font-bold">لا توجد نتائج مطابقة</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center t-sub font-bold">لا توجد نتائج مطابقة</td></tr>`;
         return;
       }
 
@@ -1251,8 +1268,14 @@
           : r.contractState === HC_CLOSED
           ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">${HC_CLOSED}</span>`
           : `<span class="t-sub">--</span>`;
+        const missBadge = r.missing
+          ? `<div><span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30" title="${escHtml(`علّمه: ${r.missingBy || "--"} • ${r.missingAt || ""}`)}">مفقود</span></div>`
+          : "";
+        const action = canMark
+          ? `<button type="button" data-hc-mark="${escHtml(r.id)}" data-flag="${r.missing ? 0 : 1}" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer hover:opacity-85 transition ${r.missing ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" : "t-panel"}">${r.missing ? "إلغاء المفقود" : "تعليم مفقود"}</button>`
+          : "";
         return `
-          <tr class="hover:bg-zinc-500/5 transition align-top">
+          <tr class="hover:bg-zinc-500/5 transition align-top ${r.missing ? "bg-amber-500/5" : ""}">
             <td class="py-1.5 px-2.5 leading-tight">
               <div class="whitespace-nowrap"><span class="font-extrabold" title="${escHtml(r.name)}">${escHtml(displayName(r.name)) || "--"}</span> <span class="ltr-num text-[11px] t-sub font-bold">#${escHtml(r.id)}</span></div>
               <div class="text-[11px] t-sub flex items-center flex-wrap gap-x-3 gap-y-0.5">
@@ -1266,12 +1289,13 @@
             <td class="py-1.5 px-2.5 whitespace-nowrap">${escHtml(r.vehicle) || "--"}</td>
             <td class="py-1.5 px-2.5 whitespace-normal max-w-[220px] leading-tight">${escHtml(r.startingPoints) || "--"}</td>
             <td class="py-1.5 px-2.5 ltr-num whitespace-nowrap">${escHtml(r.endDate) || "--"}</td>
-            <td class="py-1.5 px-2.5 whitespace-nowrap">${stBadge}${r.riderStatus ? `<div class="t-sub text-[10px] leading-tight">${escHtml(r.riderStatus)}</div>` : ""}</td>
+            <td class="py-1.5 px-2.5 whitespace-nowrap">${stBadge}${missBadge}${r.riderStatus ? `<div class="t-sub text-[10px] leading-tight">${escHtml(r.riderStatus)}</div>` : ""}</td>
+            <td class="py-1.5 px-2.5 whitespace-nowrap">${action}</td>
           </tr>`;
       }).join("");
 
       if (shown.length > visible.length) {
-        tbody.innerHTML += `<tr><td colspan="8" class="py-4 text-center"><button id="hc-more-btn" type="button" class="px-4 py-2 rounded-xl t-panel text-xs font-extrabold cursor-pointer">عرض المزيد (${visible.length} من ${shown.length})</button></td></tr>`;
+        tbody.innerHTML += `<tr><td colspan="${colSpan}" class="py-4 text-center"><button id="hc-more-btn" type="button" class="px-4 py-2 rounded-xl t-panel text-xs font-extrabold cursor-pointer">عرض المزيد (${visible.length} من ${shown.length})</button></td></tr>`;
         document.getElementById("hc-more-btn")?.addEventListener("click", () => {
           hc.limit += 200;
           renderHeadcount();
@@ -1279,16 +1303,46 @@
       }
     }
 
+    async function hcMark(id, flag) {
+      const row = state.headcount.rows.find((r) => String(r.id) === String(id));
+      if (!row) return;
+      if (flag && !window.confirm(`تعليم "${displayName(row.name)}" كمفقود؟\nهيتشال من اختيار الشفتات ومن حساب نسبة الاختيار.`)) return;
+      const apply = (res) => {
+        row.missing = flag;
+        row.missingAt = flag ? (res.missingAt || "") : "";
+        row.missingBy = flag ? (res.missingBy || "") : "";
+      };
+      try {
+        if (state.isDemoMode) {
+          apply({ missingAt: "الآن", missingBy: state.currentUser?.name || "" });
+        } else {
+          const data = await callAppsScriptJsonp(state.webAppUrl, {
+            action: "set_missing",
+            user: state.authCreds.user,
+            pin: state.authCreds.pin,
+            riderId: String(id),
+            missing: flag ? "1" : "0",
+          });
+          if (!data || data.status !== "ok") throw new Error((data && data.message) || "تعذر الحفظ");
+          apply(data);
+        }
+        state.shiftSel = newShiftSelState(); // القايمة اتغيّرت: اختيار الشفتات يتحمّل من جديد
+        renderHeadcount();
+        showToast(flag ? "تم تعليمه مفقود" : "تم إلغاء المفقود", "success");
+      } catch (err) {
+        showToast(err.message || String(err), "error");
+      }
+    }
+
     function exportHeadcountCsv() {
       const rows = hcFilteredRows(false);
       if (!rows.length) { showToast("لا توجد صفوف للتصدير", "error"); return; }
-      const headers = ["Name", "Rider_ID", "Phone", "National_ID", "Zone", "Supervisor", "Supervisor_Phone", "Area_Manager", "Vehicle", "Starting_Points", "Contract_End", "Contract_State", "Rider_Status", "Mapping_Match"];
+      const headers = ["Name", "Rider_ID", "Phone", "National_ID", "Zone", "Supervisor", "Supervisor_Phone", "Area_Manager", "Vehicle", "Starting_Points", "Contract_End", "Contract_State", "Missing", "Missing_By", "Rider_Status", "Mapping_Match"];
       const matchLabel = (m) => (m === "nid" ? "بالرقم القومي" : m === "code" ? "بالكود" : "غير مسكن");
-      const data = rows.map((r) => [r.name, r.id, r.phone, r.nid, r.zone, r.supName, r.supPhone, r.mgrName, r.vehicle, r.startingPoints, r.endDate, r.contractState, r.riderStatus, matchLabel(r.matchedBy)]);
+      const data = rows.map((r) => [r.name, r.id, r.phone, r.nid, r.zone, r.supName, r.supPhone, r.mgrName, r.vehicle, r.startingPoints, r.endDate, r.contractState, r.missing ? "مفقود" : "", r.missingBy || "", r.riderStatus, matchLabel(r.matchedBy)]);
       const kind = downloadTable("tayar_headcount", headers, data);
       showToast(kind === "xlsx" ? "تم تصدير الهيدكاونت (Excel)" : "تم تصدير الهيدكاونت (CSV)", "success");
     }
-
     function newShiftSelState() {
       return { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", limit: 200 };
     }
@@ -1340,6 +1394,9 @@
       if (state.isDemoMode) {
         if (!ss.rows.length) {
           ss.rows = demoShiftSelection();
+          const missIds = new Set(state.headcount.rows.filter((r) => r.missing).map((r) => String(r.id)));
+          ss.excluded = ss.rows.filter((r) => missIds.has(String(r.id))).length;
+          ss.rows = ss.rows.filter((r) => !missIds.has(String(r.id)));
           ss.days = ["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"];
           ss.from = ss.days[0];
           ss.to = ss.days[ss.days.length - 1];
@@ -1372,6 +1429,7 @@
         ss.from = data.from || "";
         ss.to = data.to || "";
         ss.syncedAt = data.syncedAt || "";
+        ss.excluded = data.excludedMissing || 0;
         ss.loadedAt = Date.now();
       } catch (err) {
         ss.error = err.message || String(err);
@@ -1393,6 +1451,8 @@
       const selF = ignoreSelection ? "" : val("ss-filter-selection");
       const dayF = ignoreSelection ? "" : val("ss-filter-day");
       const modeF = val("ss-filter-daymode") || "yes";
+      const minRaw = ignoreSelection ? "" : val("ss-filter-minhours");
+      const minH = minRaw === "" ? null : parseFloat(minRaw);
       const zoneF = val("ss-filter-zone");
       const supF = val("ss-filter-supervisor");
       const mgrF = val("ss-filter-manager");
@@ -1406,6 +1466,10 @@
           const has = r.shifts.some((x) => x.d === dayF);
           if (modeF === "yes" && !has) return false;
           if (modeF === "no" && has) return false;
+        }
+        if (minH !== null && Number.isFinite(minH)) {
+          const hrs = dayF ? r.shifts.filter((x) => x.d === dayF).reduce((t, x) => t + x.h, 0) : r.hours;
+          if (hrs >= minH) return false;
         }
         if (zoneF && (r.zone || "") !== zoneF) return false;
         if (supF && (r.supName || "") !== supF) return false;
@@ -1499,7 +1563,7 @@
       }
       const rangeEl = document.getElementById("ss-range-text");
       if (rangeEl && ss.from && ss.to) {
-        rangeEl.textContent = `${dayLabel(ss.from)} ← ${dayLabel(ss.to)} (${ss.days.length} أيام)`;
+        rangeEl.textContent = `${dayLabel(ss.from)} ← ${dayLabel(ss.to)} (${ss.days.length} أيام)${ss.excluded ? ` • مستبعد ${ss.excluded} مفقود` : ""}`;
       }
 
       populateShiftSelFilters();
@@ -2510,13 +2574,17 @@
 
       document.getElementById("export-csv-btn")?.addEventListener("click", exportFilteredCsv);
 
-      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle"].forEach((id) => {
+      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle", "hc-filter-missing"].forEach((id) => {
         const handler = () => { state.headcount.limit = 200; renderHeadcount(); };
         document.getElementById(id)?.addEventListener("input", handler);
         document.getElementById(id)?.addEventListener("change", handler);
       });
       document.getElementById("hc-refresh-btn")?.addEventListener("click", () => loadHeadcount(true));
-      ["ss-search", "ss-filter-selection", "ss-filter-day", "ss-filter-daymode", "ss-filter-zone", "ss-filter-supervisor", "ss-filter-manager"].forEach((id) => {
+      document.getElementById("hc-tbody")?.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-hc-mark]");
+        if (b) hcMark(b.getAttribute("data-hc-mark"), b.getAttribute("data-flag") === "1");
+      });
+      ["ss-search", "ss-filter-selection", "ss-filter-day", "ss-filter-daymode", "ss-filter-minhours", "ss-filter-zone", "ss-filter-supervisor", "ss-filter-manager"].forEach((id) => {
         const handler = () => { state.shiftSel.limit = 200; renderShiftSelection(); };
         document.getElementById(id)?.addEventListener("input", handler);
         document.getElementById(id)?.addEventListener("change", handler);
