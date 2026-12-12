@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#09090b" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="tayar Live" />
+<title>tayar Live</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:#f4f4f5; --card:#ffffff; --panel:#f1f1f4; --border:#e4e4e7; --text:#09090b; --sub:#71717a;
+    --brand:#09090b; --brand-text:#ffffff;
+    --ok:#059669; --warn:#d97706; --bad:#e11d48; --info:#0284c7;
+  }
+  [data-theme="dark"] {
+    --bg:#0b0b0d; --card:#17171a; --panel:#232327; --border:#2f2f35; --text:#fafafa; --sub:#a1a1aa;
+    --brand:#fafafa; --brand-text:#09090b;
+    --ok:#34d399; --warn:#fbbf24; --bad:#fb7185; --info:#38bdf8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.45;
+    overscroll-behavior-y: contain;
+  }
+  .hidden { display: none !important; }
+  .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  .ltr { direction: ltr; unicode-bidi: embed; display: inline-block; }
+  .sub { color: var(--sub); font-size: 11px; }
+  .num { font-variant-numeric: tabular-nums; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* login */
+  .login { align-items: center; justify-content: center; padding: 20px; }
+  .login-card { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 24px 20px; }
+  .logo { display: inline-block; background: var(--brand); color: var(--brand-text); font-weight: 900; font-size: 28px; padding: 4px 18px; border-radius: 16px; letter-spacing: -.5px; }
+  .login h1 { margin: 10px 0 0; font-size: 20px; }
+  .login-card, .login-card form { text-align: right; }
+  .login-card .head { text-align: center; margin-bottom: 14px; }
+  label.fl { display: block; font-size: 11px; font-weight: 800; color: var(--sub); margin: 10px 0 4px; }
+  label.chk { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 12px; color: var(--sub); }
+  label.chk input { width: 18px; height: 18px; }
+  input, select, textarea {
+    width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--panel); outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--info); }
+  .err { background: rgba(225,29,72,.12); border: 1px solid rgba(225,29,72,.35); color: var(--bad); border-radius: 12px; padding: 9px 12px; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+
+  .btn { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 9px 12px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; position: relative; }
+  .btn.primary { background: var(--brand); color: var(--brand-text); border-color: var(--brand); width: 100%; padding: 12px; font-size: 15px; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+  .btn.more { width: 100%; background: var(--panel); margin: 4px 0 10px; }
+  .btn .n { position: absolute; top: -6px; inset-inline-start: -6px; background: var(--bad); color: #fff; border-radius: 99px; min-width: 18px; height: 18px; font-size: 10px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+  .icon-btn { border: 0; background: var(--panel); width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer; }
+
+  /* shell */
+  .topbar { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; background: var(--card); border-bottom: 1px solid var(--border); }
+  .tb-main { flex: 1; min-width: 0; }
+  .title { font-weight: 900; font-size: 17px; }
+  main#content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px 14px; position: relative; }
+  .ptr { position: absolute; inset-inline: 0; text-align: center; font-size: 12px; font-weight: 700; color: var(--sub); transform: translateY(-60px); pointer-events: none; z-index: 3; padding-top: 6px; }
+  .bottom-nav { display: flex; background: var(--card); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); }
+  .bottom-nav button { flex: 1; border: 0; background: none; padding: 7px 2px 5px; color: var(--sub); font-size: 11px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 1px; position: relative; cursor: pointer; }
+  .bottom-nav .ico { font-size: 20px; line-height: 1.1; }
+  .bottom-nav button.active { color: var(--text); }
+  .bottom-nav button.active::before { content: ""; position: absolute; top: 0; width: 30px; height: 3px; border-radius: 0 0 4px 4px; background: var(--brand); }
+  .dot { position: absolute; top: 3px; inset-inline-start: calc(50% + 6px); background: var(--bad); color: #fff; border-radius: 99px; font-size: 10px; min-width: 17px; padding: 0 4px; text-align: center; font-weight: 800; }
+
+  /* kpis / toolbar */
+  .kpis { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
+  .kpis::-webkit-scrollbar { display: none; }
+  .kpi { flex: 0 0 auto; min-width: 76px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 5px 10px; }
+  .kpi .l { font-size: 10px; color: var(--sub); font-weight: 800; white-space: nowrap; }
+  .kpi .v { font-size: 17px; font-weight: 900; line-height: 1.2; }
+  .kpi .s { font-size: 9px; color: var(--sub); }
+  .c-ok { color: var(--ok); } .c-warn { color: var(--warn); } .c-bad { color: var(--bad); } .c-info { color: var(--info); }
+  .toolbar { position: sticky; top: -8px; z-index: 5; background: var(--bg); padding: 4px 0 8px; display: flex; gap: 6px; }
+  .toolbar input { flex: 1; min-width: 0; }
+  .count { margin: 0 2px 6px; }
+
+  /* cards */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 6px; }
+  .wrap { flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .name { font-weight: 800; font-size: 14px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+  .chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 9px; font-size: 11px; font-weight: 800; background: var(--panel); }
+  .badge { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
+  .b-ok { background: rgba(16,185,129,.15); color: var(--ok); border-color: rgba(16,185,129,.35); }
+  .b-warn { background: rgba(245,158,11,.16); color: var(--warn); border-color: rgba(245,158,11,.4); }
+  .b-bad { background: rgba(244,63,94,.14); color: var(--bad); border-color: rgba(244,63,94,.35); }
+  .b-info { background: rgba(14,165,233,.14); color: var(--info); border-color: rgba(14,165,233,.35); }
+  .b-mute { background: var(--panel); color: var(--sub); }
+  .order { margin-top: 7px; padding: 6px 8px; border-radius: 10px; background: rgba(14,165,233,.09); border: 1px solid rgba(14,165,233,.25); font-size: 11px; }
+  .order .code { font-weight: 800; word-break: break-all; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .ic { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: var(--panel); text-decoration: none; font-size: 15px; }
+  .ic.wa { background: rgba(16,185,129,.16); }
+  .phones { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .phones .num { font-size: 12px; font-weight: 700; }
+
+  /* shift days */
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+  .day { border-radius: 8px; padding: 3px 0; text-align: center; font-size: 10px; line-height: 1.25; background: var(--panel); color: var(--sub); }
+  .day b { display: block; font-weight: 800; }
+  .day i { display: block; font-style: normal; font-weight: 800; font-size: 11px; }
+  .day.on { background: rgba(16,185,129,.18); color: var(--text); }
+  .day.short { background: rgba(245,158,11,.24); color: var(--text); }
+  .day.pick { outline: 2px solid var(--info); }
+  .day-list { margin-top: 8px; font-size: 12px; border-top: 1px dashed var(--border); padding-top: 6px; }
+  .day-list div { display: flex; justify-content: space-between; padding: 2px 0; }
+
+  /* sheet */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 40; display: none; }
+  .backdrop.show { display: block; }
+  .sheet { position: fixed; inset-inline: 0; bottom: 0; max-height: 90vh; max-height: 90dvh; background: var(--card); border-radius: 20px 20px 0 0; z-index: 41; transform: translateY(105%); transition: transform .22s ease; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
+  .sheet.show { transform: none; }
+  .grab { width: 42px; height: 4px; border-radius: 4px; background: var(--border); margin: 8px auto 2px; }
+  .sh-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 14px 8px; font-weight: 900; font-size: 16px; }
+  .sh-body { overflow-y: auto; padding: 0 14px 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .box { background: var(--panel); border-radius: 12px; padding: 7px 10px; }
+  .box .l { font-size: 10px; color: var(--sub); font-weight: 800; }
+  .box .v { font-weight: 800; font-size: 13px; word-break: break-word; }
+  .seg { display: flex; background: var(--panel); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+  .seg button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 7px 4px; font-weight: 800; font-size: 12px; color: var(--sub); cursor: pointer; }
+  .seg button.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .sh-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .sh-actions .btn { flex: 1; padding: 11px; }
+  .sec-t { font-size: 12px; font-weight: 900; margin: 12px 0 6px; }
+  .toast { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 70px); inset-inline: 16px; margin: auto; max-width: 420px; background: var(--brand); color: var(--brand-text); padding: 10px 14px; border-radius: 14px; font-weight: 800; font-size: 13px; text-align: center; z-index: 60; opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+  .empty { text-align: center; color: var(--sub); padding: 30px 10px; font-weight: 700; }
+  .banner { background: rgba(244,63,94,.12); border: 1px solid rgba(244,63,94,.35); color: var(--bad); border-radius: 12px; padding: 8px 10px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+  .gcard { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; }
+  .gm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; text-align: center; }
+  .gm div { background: var(--panel); border-radius: 9px; padding: 3px 0; }
+  .gm b { display: block; font-size: 13px; }
+  .gm span { font-size: 9px; color: var(--sub); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login" class="screen login">
+  <div class="login-card">
+    <div class="head">
+      <div class="logo">tayar</div>
+      <h1>Live 3PL</h1>
+      <div class="sub">سجّل الدخول بحسابك</div>
+    </div>
+    <div id="login-err" class="err hidden"></div>
+    <form id="login-form">
+      <label class="fl" for="lg-user">اسم المستخدم</label>
+      <input id="lg-user" autocomplete="username" autocapitalize="none" required />
+      <label class="fl" for="lg-pin">كلمة المرور / PIN</label>
+      <input id="lg-pin" type="password" autocomplete="current-password" required />
+      <label class="chk"><input id="lg-remember" type="checkbox" checked /> تذكر دخولي على الجهاز ده</label>
+      <button id="lg-submit" class="btn primary" type="submit">دخول</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" class="screen hidden">
+  <header class="topbar">
+    <div class="tb-main">
+      <div class="title" id="tb-title">اللايف</div>
+      <div class="sub" id="tb-sub"></div>
+    </div>
+    <button id="btn-refresh" class="icon-btn" aria-label="تحديث">⟳</button>
+  </header>
+
+  <main id="content">
+    <div id="ptr" class="ptr">اسحب للتحديث</div>
+
+    <!-- LIVE -->
+    <section id="tab-live" class="tab">
+      <div id="live-banner"></div>
+      <div id="live-kpis" class="kpis"></div>
+      <div class="toolbar">
+        <input id="live-q" type="search" placeholder="بحث بالكود أو الاسم أو الهاتف..." />
+        <button id="live-filter-btn" class="btn">⚙️ فلتر<span id="live-filter-n" class="n hidden"></span></button>
+        <button id="live-sum-btn" class="btn" aria-label="ملخص">📊</button>
+      </div>
+      <div id="live-count" class="sub count"></div>
+      <div id="live-list"></div>
+    </section>
+
+    <!-- SHIFTS -->
+    <section id="tab-shifts" class="tab hidden">
+      <div id="ss-kpis" class="kpis"></div>
+      <div class="toolbar">
+        <input id="ss-q" type="search" placeholder="بحث بكود الطيار أو الاسم..." />
+        <button id="ss-filter-btn" class="btn">⚙️ فلتر<span id="ss-filter-n" class="n hidden"></span></button>
+      </div>
+      <div id="ss-count" class="sub count"></div>
+      <div id="ss-list"></div>
+    </section>
+
+    <!-- HEADCOUNT -->
+    <section id="tab-headcount" class="tab hidden">
+      <div id="hc-kpis" class="kpis"></div>
+      <div class="toolbar">
+        <input id="hc-q" type="search" placeholder="بحث بكود الطيار أو الاسم..." />
+        <button id="hc-filter-btn" class="btn">⚙️ فلتر<span id="hc-filter-n" class="n hidden"></span></button>
+      </div>
+      <div id="hc-count" class="sub count"></div>
+      <div id="hc-list"></div>
+    </section>
+
+    <!-- MORE -->
+    <section id="tab-more" class="tab hidden"></section>
+  </main>
+
+  <nav id="nav" class="bottom-nav">
+    <button data-tab="live" class="active"><span class="ico">📡</span><span>اللايف</span></button>
+    <button data-tab="shifts" id="nav-shifts"><span class="ico">📅</span><span>الشفتات</span><span id="dot-shifts" class="dot hidden"></span></button>
+    <button data-tab="headcount"><span class="ico">🧮</span><span>الهيدكاونت</span></button>
+    <button data-tab="more"><span class="ico">☰</span><span>المزيد</span></button>
+  </nav>
+</div>
+
+<!-- ============ SHEET ============ -->
+<div id="backdrop" class="backdrop"></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true">
+  <div class="grab"></div>
+  <div class="sh-head"><span id="sh-title"></span><button id="sh-close" class="icon-btn" aria-label="إغلاق">✕</button></div>
+  <div id="sh-body" class="sh-body"></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ===================== config ===================== */
+  var DEFAULT_URL = "https://script.google.com/macros/s/AKfycbxPs2N6NBPIQkwGHtd1SOBygEVs48o3Sm4GX7S5RrlOOzFvYAZnpvQgdQNSLekH-rMB/exec";
+  var KEYS = { creds: "tayar_m_creds_v1", url: "tayar_m_url_v1", theme: "tayar_m_theme_v1" };
+  var THRESHOLDS = { walletRed: 2000, walletAmber: 1000, shiftMinHours: 8, breakMaxMin: 30 };
+  var PAGE = 40;
+  var ROLE_LABELS = { Admin: "إدمن عام", Monitoring_Supervisor: "مشرف متابعة", Area_Manager: "مدير منطقة", Supervisor: "مشرف تشغيل" };
+  var WD_SHORT = ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"];
+  var WD_LONG = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var FU_STATUSES = ["تم التواصل", "في الطريق", "تأخر مبرر", "مشكلة مركبة / تطبيق", "يحتاج تدخل فوري"];
+  var HC_OPEN = "عقد مفتوح";
+  var HC_CLOSED = "عقد مقفول";
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  var S = {
+    demo: false, auth: null, user: null, assignments: {}, followups: {}, rows: [], company: null, team: { managers: [], supervisors: [] },
+    tab: "live", url: lsGet(KEYS.url) || DEFAULT_URL, timer: null, lastSync: "", loadingLive: false,
+    live: { q: "", status: "", zone: "", mgr: "", sup: "", flag: "", sort: "", limit: PAGE },
+    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: "", sup: "", mgr: "", vehicle: "", limit: PAGE },
+    ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", day: "", mode: "yes", zone: "", sup: "", mgr: "", limit: PAGE, open: {} },
+  };
+
+  /* ===================== utils ===================== */
+  function $(id) { return document.getElementById(id); }
+  function esc(v) {
+    return String(v === undefined || v === null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function toNum(v) { var n = parseFloat(String(v === undefined || v === null ? "" : v).replace(/,/g, "")); return isFinite(n) ? n : null; }
+  function clockMin(s) { var m = String(s || "").match(/(\d{1,2}):(\d{2})/); return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null; }
+  function shiftHours(a, b) { var x = clockMin(a), y = clockMin(b); if (x === null || y === null) return null; var d = y - x; if (d <= 0) d += 1440; return d / 60; }
+  function hmsMin(s) {
+    var t = String(s || "").trim(), m = t.match(/^(\d+):(\d{2}):(\d{2})$/);
+    if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10) + parseInt(m[3], 10) / 60;
+    m = t.match(/^(\d+):(\d{2})$/);
+    return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : null;
+  }
+  function fmtHM(h) { if (h === null || h === undefined || !isFinite(h)) return "--"; var t = Math.round(h * 60); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+  function fmtH(h) { return (Math.round((Number(h) || 0) * 10) / 10) + "س"; }
+  function fmtMoney(n) { return n === null || n === undefined ? "--" : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function displayName(n) { var s = String(n || ""); return s.replace(/\s*_?\s*COURIER FOR DELIVERY(_BC)?\s*$/i, "").trim() || s; }
+  function dayParts(iso) {
+    var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return { short: String(iso || ""), long: String(iso || ""), dm: "", dd: "" };
+    var wd = new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)).getDay();
+    return { short: WD_SHORT[wd], long: WD_LONG[wd], dm: m[3] + "/" + m[2], dd: m[3] };
+  }
+  function phonesHtml(raw, showNum) {
+    var p = String(raw || "").trim(), d = p.replace(/[^\d]/g, "");
+    if (!d) return "";
+    var wa = d.indexOf("0") === 0 && d.length === 11 ? "2" + d : d;
+    return '<span class="phones">' + (showNum === false ? "" : '<span class="ltr num">' + esc(p) + "</span>") +
+      '<a class="ic" href="tel:' + d + '" aria-label="اتصال">📞</a>' +
+      '<a class="ic wa" href="https://wa.me/' + wa + '" target="_blank" rel="noopener" aria-label="واتساب">💬</a></span>';
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+  function hhmm(ts) { var s = String(ts || ""); var m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*$/); return m ? m[1].padStart(2, "0") + ":" + m[2] : ""; }
+
+  function classify(status, reason) {
+    var s = String(status || "").trim().toLowerCase(), r = String(reason || "").trim().toLowerCase(), label = status || "";
+    if (r.indexOf("accident") !== -1 || r.indexOf("issue") !== -1 || s.indexOf("issue") !== -1 || s.indexOf("error") !== -1) return { key: "issue", label: label || "مشكلة", cls: "b-bad" };
+    if (s.indexOf("late") !== -1) return { key: "late", label: label || "late", cls: "b-warn" };
+    if (s.indexOf("break") !== -1) return { key: "break", label: label || "break", cls: "b-info" };
+    if (s.indexOf("work") !== -1) return { key: "working", label: label || "working", cls: "b-ok" };
+    return { key: "other", label: label || "--", cls: "b-mute" };
+  }
+
+  function metrics(row) {
+    var sched = shiftHours(row[7], row[8]);
+    var wm = hmsMin(row[15]);
+    var worked = wm === null ? null : wm / 60;
+    var brk = hmsMin(row[19]);
+    var wallet = toNum(row[20]);
+    var level = "";
+    if (wallet !== null) {
+      if (wallet >= THRESHOLDS.walletRed) level = "red";
+      else if (wallet >= THRESHOLDS.walletAmber) level = "amber";
+      else if (wallet < 0) level = "neg";
+    }
+    return { sched: sched, worked: worked, brk: brk, brkCount: toNum(row[18]), wallet: wallet, level: level,
+      shortShift: sched !== null && sched < THRESHOLDS.shiftMinHours, longBreak: brk !== null && brk > THRESHOLDS.breakMaxMin };
+  }
+  function parseOrders(row) {
+    var codes = String(row[26] || "").split(", ").map(function (x) { return x.trim(); }).filter(Boolean);
+    var sts = String(row[27] || "").split(", ").map(function (x) { return x.trim(); });
+    var tms = String(row[28] || "").split(", ").map(function (x) { return x.trim(); });
+    return codes.map(function (c, i) { return { code: c, status: (sts[i] || "").replace(/_/g, " "), time: hhmm(tms[i] || "") || (tms[i] || "") }; });
+  }
+
+  /* ===================== theme ===================== */
+  function applyTheme() {
+    var saved = lsGet(KEYS.theme);
+    var dark = saved ? saved === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0b0b0d" : "#ffffff");
+    return dark;
+  }
+  function toggleTheme() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    lsSet(KEYS.theme, dark ? "light" : "dark"); applyTheme(); renderMore();
+  }
+
+  /* ===================== JSONP ===================== */
+  function jsonp(url, params) {
+    return new Promise(function (resolve, reject) {
+      if (!url || url.indexOf("https://script.google.com/") !== 0) { reject(new Error("رابط الباك إند غير صحيح")); return; }
+      var cb = "tayarM_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+      var script = document.createElement("script"), settled = false;
+      var timer = setTimeout(function () { if (settled) return; settled = true; cleanup(); reject(new Error("انتهت مهلة الاتصال — تأكد من النت ومن نشر الباك إند (Anyone + New version)")); }, 20000);
+      function cleanup() { clearTimeout(timer); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (script.parentNode) script.parentNode.removeChild(script); }
+      window[cb] = function (payload) { if (settled) return; settled = true; cleanup(); resolve(payload); };
+      var q = new URLSearchParams(Object.assign({}, params || {}, { callback: cb }));
+      script.async = true;
+      script.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + q.toString();
+      script.onerror = function () { if (settled) return; settled = true; cleanup(); reject(new Error("تعذر تحميل الرد من الباك إند — راجع الرابط والنشر")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  /* ===================== sheet (bottom) ===================== */
+  var sheetOpen = false;
+  function openSheet(title, html, mount) {
+    $("sh-title").textContent = title; $("sh-body").innerHTML = html;
+    $("backdrop").classList.add("show"); $("sheet").classList.add("show");
+    if (!sheetOpen) { sheetOpen = true; try { history.pushState({ sheet: 1 }, ""); } catch (e) {} }
+    if (mount) mount($("sh-body"));
+  }
+  function closeSheet(fromPop) {
+    $("backdrop").classList.remove("show"); $("sheet").classList.remove("show");
+    if (sheetOpen) { sheetOpen = false; if (!fromPop) { try { history.back(); } catch (e) {} } }
+  }
+  window.addEventListener("popstate", function () { if (sheetOpen) closeSheet(true); });
+
+  function optHtml(list, value, allLabel) {
+    return '<option value="">' + esc(allLabel) + "</option>" + list.map(function (o) {
+      var v = typeof o === "string" ? o : o.v, t = typeof o === "string" ? o : o.t;
+      return '<option value="' + esc(v) + '"' + (v === value ? " selected" : "") + ">" + esc(t) + "</option>";
+    }).join("");
+  }
+  function uniqSorted(arr) { return Array.from(new Set(arr.filter(Boolean))).sort(function (a, b) { return String(a).localeCompare(String(b), "ar"); }); }
+
+  /* ===================== login / session ===================== */
+  function showLogin(msg) {
+    $("app").classList.add("hidden"); $("login").classList.remove("hidden");
+    var e = $("login-err"); if (msg) { e.textContent = msg; e.classList.remove("hidden"); } else e.classList.add("hidden");
+  }
+  function showApp() { $("login").classList.add("hidden"); $("app").classList.remove("hidden"); }
+
+  function resetData() {
+    S.rows = []; S.assignments = {}; S.followups = {}; S.company = null;
+    S.hc.rows = []; S.hc.loadedAt = 0; S.ss.rows = []; S.ss.days = []; S.ss.loadedAt = 0;
+  }
+
+  function login(user, pin, remember) {
+    var btn = $("lg-submit"); btn.disabled = true; btn.textContent = "جاري الدخول...";
+    $("login-err").classList.add("hidden");
+    return jsonp(S.url, { action: "sync", user: user, pin: pin, sheet: "Live_3PL" }).then(function (data) {
+      if (!data || data.status !== "ok") throw new Error((data && data.message) || "بيانات الدخول غير صحيحة");
+      S.demo = false; S.auth = { user: user, pin: pin };
+      if (remember) lsSet(KEYS.creds, JSON.stringify({ user: user, pin: pin })); else lsDel(KEYS.creds);
+      resetData(); ingestLive(data); showApp(); setTab("live"); startTimer();
+      toast("مرحباً " + (S.user.name || ""));
+    }).catch(function (err) { showLogin(err.message || String(err)); })
+      .then(function () { btn.disabled = false; btn.textContent = "دخول"; });
+  }
+  function logout() {
+    stopTimer(); lsDel(KEYS.creds); S.auth = null; S.user = null; S.demo = false; resetData();
+    closeSheet(); showLogin("");
+  }
+
+  function ingestLive(data) {
+    S.user = data.currentUser || { name: "مستخدم", role: "Supervisor" };
+    S.team = data.team || { managers: [], supervisors: [] };
+    S.assignments = data.assignments || {};
+    S.followups = data.followups || {};
+    S.rows = Array.isArray(data.rows) ? data.rows : [];
+    S.company = data.company || null;
+    var m = String(data.snapshotAt || "").match(/(\d{2}:\d{2})/);
+    S.lastSync = m ? m[1] : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    var mon = S.user.role === "Monitoring_Supervisor";
+    $("nav-shifts").classList.toggle("hidden", mon);
+    if (mon && S.tab === "shifts") setTab("live");
+    renderLive(); updateSub();
+    if (S.tab === "more") renderMore();
+  }
+  function updateSub() { $("tb-sub").textContent = (S.user ? (S.user.name || "") + " • " + (ROLE_LABELS[S.user.role] || S.user.role) : "") + (S.lastSync ? " • مزامنة " + S.lastSync : ""); }
+
+  function syncLive(silent) {
+    if (!S.auth || S.demo || S.loadingLive) return Promise.resolve();
+    S.loadingLive = true;
+    return jsonp(S.url, { action: "sync", user: S.auth.user, pin: S.auth.pin, sheet: "Live_3PL" }).then(function (data) {
+      if (data && data.status === "ok") { ingestLive(data); if (!silent) toast("تمت مزامنة اللايف"); }
+      else if (!silent) toast((data && data.message) || "تعذر التحديث");
+    }).catch(function (e) { if (!silent) toast(e.message || "خطأ أثناء المزامنة"); })
+      .then(function () { S.loadingLive = false; });
+  }
+  function startTimer() { stopTimer(); S.timer = setInterval(function () { if (document.visibilityState === "visible") { syncLive(true); if (S.tab === "headcount") loadHeadcount(false); if (S.tab === "shifts") loadShifts(false); } }, 60000); }
+  function stopTimer() { if (S.timer) { clearInterval(S.timer); S.timer = null; } }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && S.auth && !S.demo) syncLive(true); });
+
+  function refreshActive(force) {
+    if (S.demo) { toast("وضع المعاينة"); return; }
+    if (S.tab === "live" || S.tab === "more") syncLive(false);
+    else if (S.tab === "headcount") loadHeadcount(true);
+    else if (S.tab === "shifts") loadShifts(true);
+  }
+
+  /* ===================== tabs ===================== */
+  var TITLES = { live: "المتابعة الحية", shifts: "اختيار الشفتات", headcount: "الهيدكاونت", more: "المزيد" };
+  function setTab(name) {
+    S.tab = name;
+    ["live", "shifts", "headcount", "more"].forEach(function (t) { $("tab-" + t).classList.toggle("hidden", t !== name); });
+    document.querySelectorAll("#nav button").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-tab") === name); });
+    $("tb-title").textContent = TITLES[name] || "";
+    $("content").scrollTop = 0;
+    if (name === "headcount") loadHeadcount(false);
+    if (name === "shifts") loadShifts(false);
+    if (name === "more") renderMore();
+  }
+
+  /* ===================== LIVE ===================== */
+  function liveItems() {
+    return S.rows.map(function (row) {
+      var id = String(row[0] || "").trim();
+      return { row: row, id: id, st: classify(String(row[9] || "").trim(), String(row[10] || "").trim()), mt: metrics(row), ord: parseOrders(row), a: S.assignments[id] || {} };
+    });
+  }
+  function liveFiltered(items) {
+    var f = S.live, q = f.q.trim().toLowerCase();
+    var out = items.filter(function (it) {
+      var zone = String(it.row[4] || "").trim();
+      if (f.status && it.st.key !== f.status) return false;
+      if (f.zone && zone !== f.zone) return false;
+      if (f.mgr && (it.a.mgrName || "--") !== f.mgr) return false;
+      if (f.sup && (it.a.supName || "غير مسكن") !== f.sup) return false;
+      if (f.flag === "short" && !it.mt.shortShift) return false;
+      if (f.flag === "longbreak" && !it.mt.longBreak) return false;
+      if (f.flag === "wallethigh" && it.mt.level !== "red") return false;
+      if (f.flag === "walletamber" && it.mt.level !== "amber") return false;
+      if (f.flag === "walletneg" && it.mt.level !== "neg") return false;
+      if (f.flag === "hasorder" && !it.ord.length) return false;
+      if (q) {
+        var hay = (it.id + " " + it.row[1] + " " + it.row[2] + " " + zone + " " + (it.a.supName || "") + " " + (it.a.mgrName || "")).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    var rank = { issue: 0, late: 1, break: 2, working: 3, other: 4 };
+    if (f.sort === "status") out.sort(function (a, b) { return rank[a.st.key] - rank[b.st.key]; });
+    else if (f.sort === "wallet") out.sort(function (a, b) { return (b.mt.wallet === null ? -1e9 : b.mt.wallet) - (a.mt.wallet === null ? -1e9 : a.mt.wallet); });
+    else if (f.sort === "shift") out.sort(function (a, b) { return (a.mt.sched === null ? 99 : a.mt.sched) - (b.mt.sched === null ? 99 : b.mt.sched); });
+    else if (f.sort === "break") out.sort(function (a, b) { return (b.mt.brk === null ? -1 : b.mt.brk) - (a.mt.brk === null ? -1 : a.mt.brk); });
+    return out;
+  }
+  function kpiHtml(list) {
+    return list.map(function (k) {
+      return '<div class="kpi"><div class="l">' + esc(k.l) + '</div><div class="v num ' + (k.c || "") + '">' + esc(k.v) + "</div>" + (k.s ? '<div class="s">' + esc(k.s) + "</div>" : "") + "</div>";
+    }).join("");
+  }
+  function renderLive() {
+    var items = liveItems(), n = items.length;
+    var c = { working: 0, late: 0, break: 0, issue: 0, short: 0, lb: 0, wh: 0, ord: 0, sched: 0, worked: 0 };
+    items.forEach(function (it) {
+      if (c[it.st.key] !== undefined) c[it.st.key] += 1;
+      if (it.mt.shortShift) c.short++; if (it.mt.longBreak) c.lb++; if (it.mt.level === "red") c.wh++; if (it.ord.length) c.ord++;
+      if (it.mt.sched !== null) c.sched += it.mt.sched; if (it.mt.worked !== null) c.worked += it.mt.worked;
+    });
+    var role = S.user ? S.user.role : "";
+    var rate = n ? (((c.working + c.late + c["break"]) / n) * 100).toFixed(1) : "0.0", rateSub = role === "Admin" || role === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
+    var cp = S.company ? toNum(S.company["Active Workers %"]) : null;
+    if ((role === "Admin" || role === "Monitoring_Supervisor") && cp !== null) {
+      rate = String(cp); rateSub = "Companies_Live" + (S.company["Active Workers"] && S.company["Total Workers"] ? " " + S.company["Active Workers"] + "/" + S.company["Total Workers"] : "");
+    }
+    $("live-kpis").innerHTML = kpiHtml([
+      { l: "المناديب", v: n }, { l: "نسبة اللايف", v: rate + "%", c: "c-ok", s: rateSub },
+      { l: "يعمل", v: c.working, c: "c-ok" }, { l: "متأخر", v: c.late, c: "c-warn" }, { l: "راحة", v: c["break"], c: "c-info" }, { l: "مشكلة", v: c.issue, c: "c-bad" },
+      { l: "شفت < 8س", v: c.short, c: "c-warn" }, { l: "بريك > 30د", v: c.lb, c: "c-bad" }, { l: "محفظة 2000+", v: c.wh, c: "c-bad" },
+      { l: "معاهم أوردر", v: c.ord, c: "c-info" }, { l: "ساعات مجدول / فعلي", v: fmtHM(c.sched) + " / " + fmtHM(c.worked) },
+    ]);
+    var list = liveFiltered(items), shown = list.slice(0, S.live.limit);
+    $("live-count").textContent = "عرض " + shown.length + " من " + list.length + " (إجمالي " + n + ")";
+    var nf = ["status", "zone", "mgr", "sup", "flag", "sort"].filter(function (k) { return S.live[k]; }).length;
+    var badge = $("live-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
+    if (!list.length) { $("live-list").innerHTML = '<div class="empty">لا توجد نتائج مطابقة</div>'; return; }
+    $("live-list").innerHTML = shown.map(liveCard).join("") +
+      (list.length > shown.length ? '<button class="btn more" data-act="more">عرض المزيد (' + shown.length + " من " + list.length + ")</button>" : "");
+  }
+  function liveCard(it) {
+    var r = it.row, mt = it.mt, zone = String(r[4] || "").trim() || "--";
+    var shiftCls = mt.shortShift ? "b-warn" : "", brkCls = mt.longBreak ? "b-bad" : "";
+    var walletCls = mt.level === "red" ? "b-bad" : mt.level === "amber" ? "b-warn" : mt.level === "neg" ? "b-info" : "";
+    var ord = it.ord.map(function (o) {
+      return '<div class="order"><div class="code ltr">📦 ' + esc(o.code) + '</div><div><span class="badge b-info">' + esc(o.status || "--") + "</span> " + (o.time ? '<span class="ltr num sub">' + esc(o.time) + "</span>" : "") + "</div></div>";
+    }).join("");
+    return '<article class="card" data-id="' + esc(it.id) + '">' +
+      '<div class="row between"><div class="name">' + esc(displayName(r[1])) + '</div><span class="badge ' + it.st.cls + '">' + esc(it.st.label) + "</span></div>" +
+      '<div class="meta"><span class="ltr num">#' + esc(it.id) + "</span><span>" + esc(zone) + '</span><span class="ltr num">' + esc(String(r[7] || "--")) + " → " + esc(String(r[8] || "--")) + "</span>" + (it.st.key !== "working" && r[10] ? "<span>" + esc(r[10]) + "</span>" : "") + "</div>" +
+      '<div class="chips">' +
+        '<span class="chip ' + shiftCls + '">⏱ ' + fmtHM(mt.sched) + (mt.shortShift ? " ⚠️" : "") + " <span class=\"sub\">فعلي " + fmtHM(mt.worked) + "</span></span>" +
+        '<span class="chip ' + brkCls + '">☕ ' + (mt.brk === null ? "--" : Math.round(mt.brk) + "د") + (mt.brkCount !== null ? " (" + mt.brkCount + ")" : "") + (mt.longBreak ? " ⚠️" : "") + "</span>" +
+        '<span class="chip ' + walletCls + '">💰 ' + fmtMoney(mt.wallet) + "</span>" +
+        (String(r[12] || "") !== "" ? '<span class="chip">UTR ' + esc(r[12]) + "</span>" : "") +
+      "</div>" + ord +
+      '<div class="card-foot"><div>' + phonesHtml(r[2]) + '</div><button class="btn sm" data-act="detail">تفاصيل ومتابعة</button></div></article>';
+  }
+
+  /* ---- live filters sheet ---- */
+  function openLiveFilters() {
+    var items = liveItems(), role = S.user.role, f = S.live;
+    var zones = uniqSorted(items.map(function (i) { return String(i.row[4] || "").trim(); }));
+    var mgrs = uniqSorted(items.map(function (i) { return i.a.mgrName && i.a.mgrName !== "--" ? i.a.mgrName : ""; }));
+    var sups = uniqSorted(items.map(function (i) { return i.a.supName && i.a.supName !== "غير مسكن" ? i.a.supName : ""; }));
+    var html = '<label class="fl">الحالة</label><select id="f-status">' + optHtml([{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "other", t: "أخرى" }], f.status, "كل الحالات") + "</select>" +
+      '<label class="fl">تنبيهات</label><select id="f-flag">' + optHtml([{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag, "الكل") + "</select>" +
+      '<label class="fl">الزون</label><select id="f-zone">' + optHtml(zones, f.zone, "كل الزونات") + "</select>" +
+      (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="f-mgr">' + optHtml(mgrs, f.mgr, "كل المديرين") + "</select>" : "") +
+      (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="f-sup">' + optHtml(sups, f.sup, "كل المشرفين") + "</select>" : "") +
+      '<label class="fl">الترتيب</label><select id="f-sort">' + optHtml([{ v: "status", t: "المشاكل والمتأخرين أولاً" }, { v: "wallet", t: "الأعلى محفظة" }, { v: "shift", t: "أقل مدة شفت" }, { v: "break", t: "أطول بريك" }], f.sort, "الافتراضي") + "</select>" +
+      '<div class="sh-actions"><button class="btn" id="f-clear">مسح</button><button class="btn primary" id="f-apply" style="width:auto">تطبيق</button></div>';
+    openSheet("فلاتر اللايف", html, function () {
+      $("f-apply").onclick = function () {
+        ["status", "flag", "zone", "mgr", "sup", "sort"].forEach(function (k) { var el = $("f-" + k); if (el) S.live[k] = el.value; });
+        S.live.limit = PAGE; closeSheet(); renderLive();
+      };
+      $("f-clear").onclick = function () { ["status", "flag", "zone", "mgr", "sup", "sort"].forEach(function (k) { S.live[k] = ""; }); S.live.limit = PAGE; closeSheet(); renderLive(); };
+    });
+  }
+
+  /* ---- live summary sheet ---- */
+  function aggregate(items, keyFn) {
+    var map = {};
+    items.forEach(function (it) {
+      var key = keyFn(it) || "--";
+      var g = map[key] || (map[key] = { key: key, total: 0, working: 0, late: 0, brk: 0, issue: 0, sched: 0, worked: 0, short: 0, lb: 0, wallet: 0, wh: 0 });
+      g.total++; if (g[it.st.key === "break" ? "brk" : it.st.key] !== undefined) g[it.st.key === "break" ? "brk" : it.st.key]++;
+      if (it.mt.sched !== null) g.sched += it.mt.sched; if (it.mt.worked !== null) g.worked += it.mt.worked;
+      if (it.mt.shortShift) g.short++; if (it.mt.longBreak) g.lb++; if (it.mt.wallet !== null) g.wallet += it.mt.wallet; if (it.mt.level === "red") g.wh++;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.total - a.total; });
+  }
+  function summaryHtml(mode) {
+    var items = liveItems(), role = S.user.role;
+    var keyFn = mode === "sup" ? function (i) { return i.a.supName || "غير مسكن"; } : mode === "mgr" ? function (i) { return i.a.mgrName || "--"; } : function (i) { return String(i.row[4] || "").trim() || "بدون زون"; };
+    var groups = aggregate(items, keyFn);
+    if (!groups.length) return '<div class="empty">لا توجد بيانات</div>';
+    return groups.map(function (g) {
+      return '<div class="gcard"><div class="row between"><div class="name">' + esc(g.key) + '</div><span class="badge b-mute num">' + g.total + " طيار</span></div>" +
+        '<div class="gm"><div><b class="c-ok num">' + g.working + "</b><span>يعمل</span></div><div><b class=\"c-warn num\">" + g.late + "</b><span>متأخر</span></div><div><b class=\"c-info num\">" + g.brk + "</b><span>راحة</span></div><div><b class=\"c-bad num\">" + g.issue + "</b><span>مشكلة</span></div></div>" +
+        '<div class="gm"><div><b class="num">' + fmtHM(g.sched) + "</b><span>مجدول</span></div><div><b class=\"num\">" + fmtHM(g.worked) + "</b><span>فعلي</span></div><div><b class=\"num " + (g.short ? "c-warn" : "") + "\">" + g.short + "</b><span>شفت&lt;8</span></div><div><b class=\"num " + (g.lb ? "c-bad" : "") + "\">" + g.lb + "</b><span>بريك&gt;30</span></div></div>" +
+        '<div class="row between sub" style="margin-top:6px"><span>إجمالي المحفظة: <b class="num">' + fmtMoney(g.wallet) + '</b></span><span class="' + (g.wh ? "c-bad" : "") + '">محفظة 2000+: <b class="num">' + g.wh + "</b></span></div></div>";
+    }).join("");
+  }
+  function openSummary() {
+    var role = S.user.role, modes = [["zone", "الزون"]];
+    if (role !== "Supervisor") modes.push(["sup", "المشرف"]);
+    if (role === "Admin" || role === "Monitoring_Supervisor") modes.push(["mgr", "المدير"]);
+    var cur = "zone";
+    function draw() {
+      $("sh-body").innerHTML = '<div class="seg">' + modes.map(function (m) { return '<button data-m="' + m[0] + '" class="' + (m[0] === cur ? "active" : "") + '">' + m[1] + "</button>"; }).join("") + "</div>" + summaryHtml(cur);
+      $("sh-body").querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { cur = b.getAttribute("data-m"); draw(); }; });
+    }
+    openSheet("ملخص الأرقام", "", draw);
+  }
+
+  /* ---- rider detail + followup ---- */
+  function openRider(id) {
+    var it = liveItems().filter(function (x) { return x.id === id; })[0];
+    if (!it) return;
+    var r = it.row, mt = it.mt, a = it.a, fu = S.followups[id] || {};
+    var role = S.user.role;
+    var ord = it.ord.map(function (o) { return '<div class="order"><div class="code ltr">📦 ' + esc(o.code) + '</div><div><span class="badge b-info">' + esc(o.status) + "</span> <span class=\"ltr num sub\">" + esc(o.time) + "</span></div></div>"; }).join("");
+    var box = function (l, v) { return '<div class="box"><div class="l">' + l + '</div><div class="v">' + v + "</div></div>"; };
+    var html = '<div class="row between"><div><div class="name" style="font-size:16px">' + esc(displayName(r[1])) + '</div><div class="sub ltr num">#' + esc(id) + '</div></div><span class="badge ' + it.st.cls + '">' + esc(it.st.label) + "</span></div>" +
+      '<div style="margin:8px 0">' + phonesHtml(r[2]) + "</div>" +
+      (r[10] ? '<div class="sub" style="margin-bottom:6px">السبب: ' + esc(r[10]) + "</div>" : "") +
+      '<div class="grid2">' +
+        box("الزون", esc(r[4] || "--")) + box("نقطة البداية", esc(r[5] || "--")) + box("المركبة", esc(r[6] || "--")) + box("UTR", esc(r[12] || "--")) +
+        box("الشفت", '<span class="ltr num">' + esc(r[7] || "--") + " → " + esc(r[8] || "--") + "</span>") +
+        box("المدة (مجدول / فعلي)", '<span class="num ' + (mt.shortShift ? "c-warn" : "") + '">' + fmtHM(mt.sched) + "</span> / <span class=\"num\">" + fmtHM(mt.worked) + "</span>") +
+        box("البريكات", '<span class="num ' + (mt.longBreak ? "c-bad" : "") + '">' + (mt.brk === null ? "--" : Math.round(mt.brk) + " د") + "</span> (" + (mt.brkCount === null ? "--" : mt.brkCount) + ")") +
+        box("المحفظة", '<span class="num ' + (mt.level === "red" ? "c-bad" : mt.level === "amber" ? "c-warn" : mt.level === "neg" ? "c-info" : "") + '">' + fmtMoney(mt.wallet) + " EGP</span>") +
+      "</div>" + ord +
+      (role !== "Supervisor" ? '<div class="sec-t">الفريق</div><div class="box" style="margin-bottom:6px"><div class="l">المشرف</div><div class="v">' + esc(a.supName || "غير مسكن") + " " + phonesHtml(a.supPhone) + '</div></div><div class="box"><div class="l">مدير المنطقة</div><div class="v">' + esc(a.mgrName || "--") + " " + phonesHtml(a.mgrPhone) + "</div></div>" : "") +
+      '<div class="sec-t">تسجيل متابعة</div><form id="fu-form"><select id="fu-status">' + optHtml(FU_STATUSES, fu.status || "", "بدون متابعة / مسح") + '</select><textarea id="fu-note" rows="3" placeholder="اكتب الملاحظة أو الإجراء..." style="margin-top:8px">' + esc(fu.note || "") + "</textarea>" +
+      '<div class="sub" style="margin:4px 0">' + (fu.updatedAt ? "آخر تحديث: " + esc(fu.updatedByName || fu.updatedByCode || "") + " • " + esc(fu.updatedAt) : "لا توجد متابعة سابقة") + '</div><button class="btn primary" type="submit" id="fu-save">حفظ المتابعة</button></form>';
+    openSheet("تفاصيل الطيار", html, function () {
+      $("fu-form").onsubmit = function (e) {
+        e.preventDefault();
+        var st = $("fu-status").value, note = $("fu-note").value.trim(), btn = $("fu-save");
+        if (S.demo) {
+          if (!st && !note) delete S.followups[id]; else S.followups[id] = { status: st, note: note, updatedByName: S.user.name, updatedAt: new Date().toLocaleString("en-GB") };
+          closeSheet(); renderLive(); toast("تم الحفظ (معاينة)"); return;
+        }
+        btn.disabled = true; btn.textContent = "جاري الحفظ...";
+        jsonp(S.url, { action: "save_followup", user: S.auth.user, pin: S.auth.pin, riderId: id, fuStatus: st, fuNote: note }).then(function (res) {
+          if (!res || res.status !== "ok") throw new Error((res && res.message) || "تعذر الحفظ");
+          if (res.deleted || (!st && !note)) delete S.followups[id]; else if (res.followup) S.followups[id] = res.followup;
+          closeSheet(); renderLive(); toast("تم حفظ المتابعة");
+        }).catch(function (err) { toast(err.message || "خطأ أثناء الحفظ"); btn.disabled = false; btn.textContent = "حفظ المتابعة"; });
+      };
+    });
+  }
+
+  /* ===================== HEADCOUNT ===================== */
+  function demoHeadcount() {
+    var all = [
+      { id: "788099", name: "Said Ragab Said Youssef _COURIER FOR DELIVERY", nid: "29901011234567", phone: "+201158883850", zone: "Tagammoa", supName: "ابو عمار", supPhone: "01001234567", mgrName: "Golden_Elbahrawy", mgrPhone: "01007654321", vehicle: "Bike", startingPoints: "Tagamoa 1 sp", endDate: "2027-03-01", contractState: HC_OPEN, riderStatus: "نشط" },
+      { id: "1346321", name: "Mohammed Ahmed Mohamed _COURIER FOR DELIVERY_BC", nid: "30001011234567", phone: "+201112931301", zone: "Heliopolis", supName: "امجد رضا", supPhone: "01001234567", mgrName: "F16", mgrPhone: "", vehicle: "Bicycle", startingPoints: "Heliopolis nesting sp", endDate: "2027-01-15", contractState: HC_OPEN, riderStatus: "نشط" },
+      { id: "1382240", name: "Rabea Naser Abdelbaset _COURIER FOR DELIVERY", nid: "29801011234567", phone: "+201110486833", zone: "Tagammoa", supName: "ابو عمار", supPhone: "01001234567", mgrName: "Golden_Elbahrawy", mgrPhone: "01007654321", vehicle: "E-Bike", startingPoints: "Hybrid fleet tagmmoa auc, Tagamoa 1 sp", endDate: "2026-12-31", contractState: HC_CLOSED, riderStatus: "موقوف" },
+    ];
+    return S.user && S.user.role === "Supervisor" ? all.filter(function (r) { return r.supName === "ابو عمار"; }) : all;
+  }
+  function loadHeadcount(force) {
+    var h = S.hc;
+    if (h.loading) return Promise.resolve();
+    if (S.demo) { if (!h.rows.length) { h.rows = demoHeadcount(); h.loadedAt = Date.now(); } renderHeadcount(); return Promise.resolve(); }
+    if (!S.auth) return Promise.resolve();
+    if (!force && h.rows.length && Date.now() - h.loadedAt < 5 * 60 * 1000) { renderHeadcount(); return Promise.resolve(); }
+    h.loading = true; h.error = ""; renderHeadcount();
+    return jsonp(S.url, { action: "headcount", user: S.auth.user, pin: S.auth.pin }).then(function (data) {
+      if (!data || data.status !== "ok") throw new Error((data && data.message) || "تعذر تحميل الهيدكاونت");
+      if (data.kind !== "headcount") throw new Error("الباك إند قديم: الصق Code.gs الجديد واعمل New version");
+      h.rows = Array.isArray(data.rows) ? data.rows : []; h.loadedAt = Date.now();
+    }).catch(function (e) { h.error = e.message || String(e); toast(h.error); })
+      .then(function () { h.loading = false; renderHeadcount(); });
+  }
+  function hcFilter(ignoreState) {
+    var h = S.hc, q = h.q.trim().toLowerCase();
+    return h.rows.filter(function (r) {
+      if (!ignoreState) { if (h.state === "open" && r.contractState !== HC_OPEN) return false; if (h.state === "closed" && r.contractState !== HC_CLOSED) return false; }
+      if (h.zone && (r.zone || "") !== h.zone) return false;
+      if (h.sup && (r.supName || "") !== h.sup) return false;
+      if (h.mgr && (r.mgrName || "") !== h.mgr) return false;
+      if (h.vehicle && (r.vehicle || "") !== h.vehicle) return false;
+      if (q && (r.id + " " + r.name).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+  function renderHeadcount() {
+    var h = S.hc, noState = hcFilter(true), shown = hcFilter(false);
+    var open = noState.filter(function (r) { return r.contractState === HC_OPEN; }).length;
+    var closed = noState.filter(function (r) { return r.contractState === HC_CLOSED; }).length;
+    $("hc-kpis").innerHTML = kpiHtml([{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }]);
+    var nf = ["zone", "sup", "mgr", "vehicle"].filter(function (k) { return h[k]; }).length + (h.state !== "open" ? 1 : 0);
+    var badge = $("hc-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
+    $("hc-count").textContent = h.loadedAt ? "عرض " + Math.min(h.limit, shown.length) + " من " + shown.length : "";
+    if (h.loading && !h.rows.length) { $("hc-list").innerHTML = '<div class="empty">جاري تحميل الهيدكاونت...</div>'; return; }
+    if (h.error && !h.rows.length) { $("hc-list").innerHTML = '<div class="banner">' + esc(h.error) + "</div>"; return; }
+    if (!shown.length) { $("hc-list").innerHTML = '<div class="empty">لا توجد نتائج مطابقة</div>'; return; }
+    var vis = shown.slice(0, h.limit);
+    $("hc-list").innerHTML = vis.map(function (r) {
+      var st = r.contractState === HC_OPEN ? '<span class="badge b-ok">' + HC_OPEN + "</span>" : r.contractState === HC_CLOSED ? '<span class="badge b-bad">' + HC_CLOSED + "</span>" : '<span class="badge b-mute">--</span>';
+      return '<article class="card"><div class="row between"><div class="name">' + esc(displayName(r.name)) + ' <span class="sub ltr num">#' + esc(r.id) + "</span></div>" + st + "</div>" +
+        '<div class="meta" style="align-items:center"><span>🛵 <b>' + esc(r.supName || "غير مسكن") + "</b></span>" + phonesHtml(r.supPhone) + "<span>🏢 " + esc(r.mgrName || "--") + "</span></div>" +
+        '<div class="meta"><span>' + esc(r.zone || "--") + "</span><span>" + esc(r.vehicle || "--") + "</span><span>ينتهي: <b class=\"ltr num\">" + esc(r.endDate || "--") + "</b></span>" + (r.riderStatus ? "<span>" + esc(r.riderStatus) + "</span>" : "") + "</div>" +
+        (r.startingPoints ? '<div class="meta"><span>📍 ' + esc(r.startingPoints) + "</span></div>" : "") +
+        '<div class="card-foot"><div>' + phonesHtml(r.phone) + '</div><span class="sub">بطاقة: <span class="ltr num">' + esc(r.nid || "--") + "</span></span></div></article>";
+    }).join("") + (shown.length > vis.length ? '<button class="btn more" data-act="hcmore">عرض المزيد (' + vis.length + " من " + shown.length + ")</button>" : "");
+  }
+  function openHcFilters() {
+    var h = S.hc, rows = h.rows, role = S.user.role;
+    var html = '<label class="fl">حالة العقد</label><select id="h-state">' + optHtml([{ v: "open", t: "عقد مفتوح" }, { v: "closed", t: "عقد مقفول" }], h.state, "كل الحالات") + "</select>" +
+      '<label class="fl">الزون</label><select id="h-zone">' + optHtml(uniqSorted(rows.map(function (r) { return r.zone; })), h.zone, "كل الزونات") + "</select>" +
+      (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="h-sup">' + optHtml(uniqSorted(rows.map(function (r) { return r.supName; })), h.sup, "كل المشرفين") + "</select>" : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="h-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), h.mgr, "كل المديرين") + "</select>" : "") +
+      '<label class="fl">المركبة</label><select id="h-vehicle">' + optHtml(uniqSorted(rows.map(function (r) { return r.vehicle; })), h.vehicle, "كل المركبات") + "</select>" +
+      '<div class="sh-actions"><button class="btn" id="h-clear">مسح</button><button class="btn primary" id="h-apply" style="width:auto">تطبيق</button></div>';
+    openSheet("فلاتر الهيدكاونت", html, function () {
+      $("h-apply").onclick = function () { ["state", "zone", "sup", "mgr", "vehicle"].forEach(function (k) { var el = $("h-" + k); if (el) h[k] = el.value; }); h.limit = PAGE; closeSheet(); renderHeadcount(); };
+      $("h-clear").onclick = function () { h.state = "open"; h.zone = h.sup = h.mgr = h.vehicle = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
+    });
+  }
+
+  /* ===================== SHIFTS ===================== */
+  function demoShifts() {
+    var days = ["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"];
+    var sh = function (d, s, e, h) { return { d: d, s: s, e: e, h: h, t: "Application" }; };
+    var all = [
+      { id: "788099", name: "Said Ragab Said Youssef _COURIER FOR DELIVERY", zone: "Tagammoa", supName: "ابو عمار", mgrName: "Golden_Elbahrawy", phone: "01012345678", days: 3, hours: 22, shifts: [sh(days[0], "08:00", "16:00", 8), sh(days[1], "08:00", "15:00", 7), sh(days[3], "14:00", "21:00", 7)] },
+      { id: "1346321", name: "Mohammed Ahmed Mohamed _COURIER FOR DELIVERY_BC", zone: "Heliopolis", supName: "امجد رضا", mgrName: "F16", phone: "01012345678", days: 0, hours: 0, shifts: [] },
+      { id: "1563857", name: "Mohamed Ahmed Abdulfattah _COURIER FOR DELIVERY", zone: "Tagammoa", supName: "محمد شطه", mgrName: "Tayar_shata", phone: "01012345678", days: 5, hours: 40, shifts: days.slice(0, 5).map(function (d) { return sh(d, "10:00", "18:00", 8); }) },
+    ];
+    return { days: days, rows: S.user && S.user.role === "Supervisor" ? all.filter(function (r) { return r.supName === "ابو عمار"; }) : all };
+  }
+  function loadShifts(force) {
+    var s = S.ss;
+    if (s.loading) return Promise.resolve();
+    if (S.demo) { if (!s.rows.length) { var d = demoShifts(); s.rows = d.rows; s.days = d.days; s.from = d.days[0]; s.to = d.days[d.days.length - 1]; s.loadedAt = Date.now(); } renderShifts(); return Promise.resolve(); }
+    if (!S.auth) return Promise.resolve();
+    if (!force && s.rows.length && Date.now() - s.loadedAt < 5 * 60 * 1000) { renderShifts(); return Promise.resolve(); }
+    s.loading = true; s.error = ""; renderShifts();
+    return jsonp(S.url, { action: "shift_selection", user: S.auth.user, pin: S.auth.pin }).then(function (data) {
+      if (!data || data.status !== "ok") throw new Error((data && data.message) || "تعذر تحميل اختيار الشفتات");
+      if (data.kind !== "shift_selection") throw new Error("الباك إند قديم: الصق Code.gs الجديد واعمل New version");
+      s.rows = Array.isArray(data.rows) ? data.rows : []; s.days = Array.isArray(data.days) ? data.days : [];
+      s.from = data.from || ""; s.to = data.to || ""; s.syncedAt = data.syncedAt || ""; s.loadedAt = Date.now();
+    }).catch(function (e) { s.error = e.message || String(e); toast(s.error); })
+      .then(function () { s.loading = false; renderShifts(); });
+  }
+  function dayRow(r, day) {
+    var list = r.shifts.filter(function (x) { return x.d === day; });
+    return Object.assign({}, r, { days: list.length ? 1 : 0, hours: list.reduce(function (t, x) { return t + x.h; }, 0) });
+  }
+  function ssFilter(ignoreSel) {
+    var s = S.ss, q = s.q.trim().toLowerCase();
+    return s.rows.filter(function (r) {
+      if (!ignoreSel) {
+        if (s.sel === "none" && r.days !== 0) return false;
+        if (s.sel === "some" && r.days < 1) return false;
+        if (s.sel === "1-2" && !(r.days >= 1 && r.days <= 2)) return false;
+        if (s.sel === "3-4" && !(r.days >= 3 && r.days <= 4)) return false;
+        if (s.sel === "5+" && r.days < 5) return false;
+        if (s.day) {
+          var has = r.shifts.some(function (x) { return x.d === s.day; });
+          if (s.mode === "yes" && !has) return false;
+          if (s.mode === "no" && has) return false;
+        }
+      }
+      if (s.zone && (r.zone || "") !== s.zone) return false;
+      if (s.sup && (r.supName || "") !== s.sup) return false;
+      if (s.mgr && (r.mgrName || "") !== s.mgr) return false;
+      if (q && (r.id + " " + r.name).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+  function renderShifts() {
+    var s = S.ss, noSel = ssFilter(true), shown = ssFilter(false);
+    var basis = s.day ? noSel.map(function (r) { return dayRow(r, s.day); }) : noSel;
+    var sel = basis.filter(function (r) { return r.days > 0; }).length, none = basis.length - sel;
+    var sumDays = basis.reduce(function (t, r) { return t + r.days; }, 0), sumHours = basis.reduce(function (t, r) { return t + r.hours; }, 0);
+    $("ss-kpis").innerHTML = kpiHtml([
+      { l: s.day ? "المناديب (اليوم)" : "المناديب", v: basis.length }, { l: "اختاروا", v: sel, c: "c-ok" }, { l: "لم يختاروا", v: none, c: "c-bad" },
+      s.day ? { l: "نسبة الاختيار", v: (basis.length ? Math.round(sel / basis.length * 100) : 0) + "%" } : { l: "متوسط الأيام", v: basis.length ? (sumDays / basis.length).toFixed(1) : "0.0" },
+      { l: "إجمالي الساعات", v: Math.round(sumHours) },
+    ]);
+    var dot = $("dot-shifts"); var nn = s.rows.filter(function (r) { return r.days === 0; }).length; dot.textContent = nn; dot.classList.toggle("hidden", !nn);
+    var nf = ["sel", "day", "zone", "sup", "mgr"].filter(function (k) { return s[k]; }).length;
+    var badge = $("ss-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
+    $("ss-count").textContent = s.loadedAt ? (s.from && s.to ? dayParts(s.from).long + " " + dayParts(s.from).dm + " ← " + dayParts(s.to).long + " " + dayParts(s.to).dm + " • " : "") + "عرض " + Math.min(s.limit, shown.length) + " من " + shown.length : "";
+    if (s.loading && !s.rows.length) { $("ss-list").innerHTML = '<div class="empty">جاري تحميل اختيار الشفتات...</div>'; return; }
+    if (s.error && !s.rows.length) { $("ss-list").innerHTML = '<div class="banner">' + esc(s.error) + "</div>"; return; }
+    if (!shown.length) { $("ss-list").innerHTML = '<div class="empty">لا توجد نتائج مطابقة</div>'; return; }
+    var dayList = s.days.length ? s.days : uniqSorted([].concat.apply([], s.rows.map(function (r) { return r.shifts.map(function (x) { return x.d; }); })));
+    var sorted = shown.slice().sort(function (a, b) { return a.days - b.days || String(a.name).localeCompare(String(b.name)); });
+    var vis = sorted.slice(0, s.limit);
+    $("ss-list").innerHTML = vis.map(function (r) {
+      var by = {}; r.shifts.forEach(function (x) { (by[x.d] = by[x.d] || []).push(x); });
+      var cls = r.days === 0 ? "b-bad" : r.days < 3 ? "b-warn" : "b-ok", total = dayList.length || 7;
+      var tiles = dayList.map(function (d) {
+        var p = dayParts(d), l = by[d], pick = d === s.day ? " pick" : "";
+        if (!l) return '<div class="day' + pick + '"><b>' + p.short + "</b><i>—</i>" + p.dd + "</div>";
+        var short = l.some(function (x) { return x.h < THRESHOLDS.shiftMinHours; });
+        return '<div class="day on' + (short ? " short" : "") + pick + '"><b>' + p.short + '</b><i class="num">' + fmtH(l.reduce(function (t, x) { return t + x.h; }, 0)) + "</i>" + p.dd + "</div>";
+      }).join("");
+      var detail = s.open[r.id] ? '<div class="day-list">' + (r.shifts.length ? dayList.filter(function (d) { return by[d]; }).map(function (d) {
+        var p = dayParts(d);
+        return "<div><span>" + p.long + " " + p.dm + '</span><span class="ltr num">' + by[d].map(function (x) { return esc(x.s) + "-" + esc(x.e) + " (" + fmtH(x.h) + ")"; }).join(" + ") + "</span></div>";
+      }).join("") : '<div class="sub">لم يختر شفتات</div>') + "</div>" : "";
+      return '<article class="card" data-id="' + esc(r.id) + '" data-act="toggle">' +
+        '<div class="row between"><div class="name">' + esc(displayName(r.name)) + '</div><span class="badge ' + cls + ' num">' + r.days + " / " + total + " • " + fmtH(r.hours) + "</span></div>" +
+        '<div class="meta"><span class="ltr num">#' + esc(r.id) + "</span><span>" + esc(r.zone || "--") + "</span><span>🛵 " + esc(r.supName || "غير مسكن") + "</span>" + (S.user && S.user.role !== "Supervisor" ? "<span>🏢 " + esc(r.mgrName || "--") + "</span>" : "") + "</div>" +
+        '<div class="days">' + tiles + "</div>" + detail +
+        '<div class="card-foot" data-stop="1"><div>' + phonesHtml(r.phone) + '</div><span class="sub">' + (s.open[r.id] ? "▲ إخفاء" : "▼ تفاصيل") + "</span></div></article>";
+    }).join("") + (sorted.length > vis.length ? '<button class="btn more" data-act="ssmore">عرض المزيد (' + vis.length + " من " + sorted.length + ")</button>" : "");
+  }
+  function openSsFilters() {
+    var s = S.ss, rows = s.rows, role = S.user.role;
+    var dayOpts = s.days.map(function (d) { var p = dayParts(d); return { v: d, t: p.long + " " + p.dm }; });
+    var html = '<label class="fl">الاختيار</label><select id="s-sel">' + optHtml([{ v: "none", t: "لم يختاروا شفتات" }, { v: "some", t: "اختاروا (يوم أو أكتر)" }, { v: "1-2", t: "اختاروا 1 إلى 2 يوم" }, { v: "3-4", t: "اختاروا 3 إلى 4 أيام" }, { v: "5+", t: "اختاروا 5 أيام أو أكتر" }], s.sel, "كل المناديب") + "</select>" +
+      '<label class="fl">اليوم</label><select id="s-day">' + optHtml(dayOpts, s.day, "كل الأيام") + "</select>" +
+      '<label class="fl">اختيار اليوم</label><select id="s-mode"><option value="yes"' + (s.mode === "yes" ? " selected" : "") + '>اختاروا اليوم ده</option><option value="no"' + (s.mode === "no" ? " selected" : "") + ">لم يختاروا اليوم ده</option></select>" +
+      '<label class="fl">الزون</label><select id="s-zone">' + optHtml(uniqSorted(rows.map(function (r) { return r.zone; })), s.zone, "كل الزونات") + "</select>" +
+      (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="s-sup">' + optHtml(uniqSorted(rows.map(function (r) { return r.supName; })), s.sup, "كل المشرفين") + "</select>" : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="s-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), s.mgr, "كل المديرين") + "</select>" : "") +
+      '<div class="sh-actions"><button class="btn" id="s-clear">مسح</button><button class="btn primary" id="s-apply" style="width:auto">تطبيق</button></div>';
+    openSheet("فلاتر اختيار الشفتات", html, function () {
+      $("s-apply").onclick = function () { s.sel = $("s-sel").value; s.day = $("s-day").value; s.mode = $("s-mode").value; ["zone", "sup", "mgr"].forEach(function (k) { var el = $("s-" + k); if (el) s[k] = el.value; }); s.limit = PAGE; closeSheet(); renderShifts(); };
+      $("s-clear").onclick = function () { s.sel = s.day = s.zone = s.sup = s.mgr = ""; s.mode = "yes"; s.limit = PAGE; closeSheet(); renderShifts(); };
+    });
+  }
+
+  /* ===================== MORE ===================== */
+  var installEvt = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; if (S.tab === "more") renderMore(); });
+  function renderMore() {
+    if (!S.user) return;
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+    var html = '<div class="card"><div class="name">' + esc(S.user.name || "") + '</div><div class="meta"><span>' + esc(ROLE_LABELS[S.user.role] || S.user.role) + '</span><span class="ltr">' + esc(S.user.code || "") + "</span>" + (S.user.managerName ? "<span>🏢 " + esc(S.user.managerName) + "</span>" : "") + "</div></div>" +
+      '<div class="card"><div class="row between"><div><b>آخر مزامنة للايف</b><div class="sub num">' + esc(S.lastSync || "--") + '</div></div><button class="btn sm" id="m-sync">تحديث الآن</button></div></div>' +
+      '<div class="card"><div class="row between"><b>المظهر</b><button class="btn sm" id="m-theme">' + (dark ? "☀️ نهاري" : "🌙 ليلي") + "</button></div></div>" +
+      (!standalone ? '<div class="card"><b>تثبيت التطبيق</b><div class="sub" style="margin:4px 0 8px">' + (isIOS ? "من متصفح Safari: اضغط زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»." : installEvt ? "ثبّت التطبيق على الشاشة الرئيسية عشان يفتح بملء الشاشة." : "من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».") + "</div>" + (installEvt ? '<button class="btn sm" id="m-install">تثبيت</button>' : "") + "</div>" : "") +
+      (S.user.role === "Admin" ? '<div class="card"><b>رابط الباك إند (Web App)</b><input id="m-url" class="ltr" style="margin:6px 0" value="' + esc(S.url) + '" /><button class="btn sm" id="m-url-save">حفظ الرابط</button></div>' : "") +
+      '<div class="card"><button class="btn" id="m-logout" style="width:100%;color:var(--bad)">تسجيل الخروج</button></div>' +
+      '<div class="sub" style="text-align:center">tayar mobile 1.0' + (S.demo ? " • وضع المعاينة" : "") + "</div>";
+    $("tab-more").innerHTML = html;
+    $("m-sync").onclick = function () { refreshActive(true); };
+    $("m-theme").onclick = toggleTheme;
+    $("m-logout").onclick = logout;
+    if ($("m-install")) $("m-install").onclick = function () { if (installEvt) { installEvt.prompt(); installEvt = null; } };
+    if ($("m-url-save")) $("m-url-save").onclick = function () { var v = $("m-url").value.trim(); if (v.indexOf("https://script.google.com/") !== 0) { toast("الرابط لازم يبدأ بـ https://script.google.com/"); return; } S.url = v; lsSet(KEYS.url, v); toast("تم حفظ الرابط"); };
+  }
+
+  /* ===================== demo ===================== */
+  function demoRow(id, name, zone, st, reason, start, end, worked, bc, bt, wallet, oc, os, ot) {
+    var r = new Array(29).fill(""); r[0] = id; r[1] = name; r[2] = "+2010" + id.slice(-7); r[4] = zone; r[5] = "sp"; r[6] = "Bike"; r[7] = start; r[8] = end; r[9] = st; r[10] = reason; r[12] = "2.4";
+    r[15] = worked; r[18] = bc; r[19] = bt; r[20] = wallet; r[26] = oc || ""; r[27] = os || ""; r[28] = ot || ""; return r;
+  }
+  function enterDemo(role) {
+    stopTimer(); S.demo = true; S.auth = null; resetData();
+    var mk = function (supName, mgrName) { return { supName: supName, mgrName: mgrName, supPhone: "01001234567", mgrPhone: "01007654321" }; };
+    var data = {
+      status: "ok", snapshotAt: "2026-12-12 20:00:00",
+      currentUser: { code: role.toLowerCase(), name: "معاينة (" + (ROLE_LABELS[role] || role) + ")", role: role, managerName: "" },
+      team: { managers: [], supervisors: [] },
+      assignments: { "1000001": mk("ابو عمار", "Golden_Elbahrawy"), "1000002": mk("ابو عمار", "Golden_Elbahrawy"), "1000003": mk("محمد شطه", "Tayar_shata"), "1000004": mk("امجد رضا", "F16") },
+      followups: {},
+      company: role === "Admin" || role === "Monitoring_Supervisor" ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394" } : null,
+      rows: [
+        demoRow("1000001", "Mohamed Ahmed _COURIER FOR DELIVERY", "Tagammoa north", "break", "Issue::DispatchCourierRe", "14:00", "21:00", "11:01:17", 3, "01:15:00", 2579.79, "HF_EG390194743531057152, HF_EG390194743531057999", "near_pickup, accepted", "19:45, 19:50"),
+        demoRow("1000002", "Islam Ali _COURIER FOR DELIVERY_BC", "Heliopolis", "working", "", "19:50", "2:00", "00:53:00", 0, "00:00:00", 1077.71),
+        demoRow("1000003", "Karim Ayman Ahmed", "Madinaty", "late", "", "08:00", "20:00", "05:24:45", 1, "00:20:00", -684.69),
+        demoRow("1000004", "Hamada Mohamed Sayed", "Madinaty", "working", "", "09:30", "17:30", "02:10:00", 0, "00:00:00", 350.5, "HF_EG390194743531057001", "accepted", "20:01"),
+      ],
+    };
+    var picked = role === "Supervisor" ? { "1": 1, "2": 1 } : role === "Area_Manager" ? { "1": 1, "2": 1, "3": 1 } : null;
+    if (picked) data.rows = data.rows.filter(function (r) { return picked[Number(r[0]) - 1000000]; });
+    ingestLive(data); showApp(); setTab("live");
+  }
+
+  /* ===================== events ===================== */
+  document.addEventListener("DOMContentLoaded", function () {
+    applyTheme();
+    $("login-form").addEventListener("submit", function (e) { e.preventDefault(); login($("lg-user").value.trim(), $("lg-pin").value.trim(), $("lg-remember").checked); });
+    $("btn-refresh").addEventListener("click", function () { refreshActive(true); });
+    document.querySelectorAll("#nav button").forEach(function (b) { b.addEventListener("click", function () { setTab(b.getAttribute("data-tab")); }); });
+    $("sh-close").addEventListener("click", function () { closeSheet(); });
+    $("backdrop").addEventListener("click", function () { closeSheet(); });
+
+    $("live-q").addEventListener("input", function (e) { S.live.q = e.target.value; S.live.limit = PAGE; renderLive(); });
+    $("hc-q").addEventListener("input", function (e) { S.hc.q = e.target.value; S.hc.limit = PAGE; renderHeadcount(); });
+    $("ss-q").addEventListener("input", function (e) { S.ss.q = e.target.value; S.ss.limit = PAGE; renderShifts(); });
+    $("live-filter-btn").addEventListener("click", openLiveFilters);
+    $("live-sum-btn").addEventListener("click", openSummary);
+    $("hc-filter-btn").addEventListener("click", openHcFilters);
+    $("ss-filter-btn").addEventListener("click", openSsFilters);
+
+    $("live-list").addEventListener("click", function (e) {
+      var more = e.target.closest('[data-act="more"]'); if (more) { S.live.limit += PAGE; renderLive(); return; }
+      var d = e.target.closest('[data-act="detail"]'); if (d) { var card = d.closest("[data-id]"); if (card) openRider(card.getAttribute("data-id")); }
+    });
+    $("hc-list").addEventListener("click", function (e) { if (e.target.closest('[data-act="hcmore"]')) { S.hc.limit += PAGE; renderHeadcount(); } });
+    $("ss-list").addEventListener("click", function (e) {
+      if (e.target.closest('[data-act="ssmore"]')) { S.ss.limit += PAGE; renderShifts(); return; }
+      if (e.target.closest("a")) return;
+      var card = e.target.closest('[data-act="toggle"]'); if (card) { var id = card.getAttribute("data-id"); S.ss.open[id] = !S.ss.open[id]; renderShifts(); }
+    });
+
+    // pull to refresh
+    var main = $("content"), ptr = $("ptr"), startY = null, dy = 0;
+    main.addEventListener("touchstart", function (e) { startY = main.scrollTop <= 0 && !sheetOpen ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
+    main.addEventListener("touchmove", function (e) {
+      if (startY === null) return; dy = e.touches[0].clientY - startY;
+      if (dy > 0) { ptr.style.transform = "translateY(" + (Math.min(dy, 90) - 60) + "px)"; ptr.textContent = dy > 70 ? "اترك للتحديث" : "اسحب للتحديث"; }
+    }, { passive: true });
+    main.addEventListener("touchend", function () { if (startY !== null && dy > 70) refreshActive(true); startY = null; dy = 0; ptr.style.transform = "translateY(-60px)"; });
+
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
+
+    if (location.hash === "#demo") { enterDemo("Admin"); return; }
+    var saved = null; try { saved = JSON.parse(lsGet(KEYS.creds) || "null"); } catch (e) {}
+    if (saved && saved.user && saved.pin) { $("lg-user").value = saved.user; $("lg-pin").value = saved.pin; login(saved.user, saved.pin, true); }
+  });
+
+  window.TAYAR = { S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
+})();
+</script>
+</body>
+</html>
