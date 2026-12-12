@@ -270,8 +270,8 @@
     demo: false, auth: null, user: null, assignments: {}, followups: {}, rows: [], company: null, team: { managers: [], supervisors: [] },
     tab: "live", url: lsGet(KEYS.url) || DEFAULT_URL, timer: null, lastSync: "", loadingLive: false,
     live: { q: "", status: "", zone: "", mgr: "", sup: "", flag: "", sort: "", limit: PAGE },
-    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: "", sup: "", mgr: "", vehicle: "", limit: PAGE },
-    ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", day: "", mode: "yes", zone: "", sup: "", mgr: "", limit: PAGE, open: {} },
+    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: "", sup: "", mgr: "", vehicle: "", missing: "", limit: PAGE },
+    ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", day: "", mode: "yes", minH: "", excluded: 0, zone: "", sup: "", mgr: "", limit: PAGE, open: {} },
   };
 
   /* ===================== utils ===================== */
@@ -738,6 +738,8 @@
   function hcFilter(ignoreState) {
     var h = S.hc, q = h.q.trim().toLowerCase();
     return h.rows.filter(function (r) {
+      if (h.missing === "no" && r.missing) return false;
+      if (h.missing === "yes" && !r.missing) return false;
       if (!ignoreState) { if (h.state === "open" && r.contractState !== HC_OPEN) return false; if (h.state === "closed" && r.contractState !== HC_CLOSED) return false; }
       if (h.zone && (r.zone || "") !== h.zone) return false;
       if (h.sup && (r.supName || "") !== h.sup) return false;
@@ -748,11 +750,12 @@
     });
   }
   function renderHeadcount() {
-    var h = S.hc, noState = hcFilter(true), shown = hcFilter(false);
+    var h = S.hc, noState = hcFilter(true), shown = hcFilter(false), canMark = S.user && S.user.role !== "Monitoring_Supervisor";
     var open = noState.filter(function (r) { return r.contractState === HC_OPEN; }).length;
     var closed = noState.filter(function (r) { return r.contractState === HC_CLOSED; }).length;
-    $("hc-kpis").innerHTML = kpiHtml([{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }]);
-    var nf = ["zone", "sup", "mgr", "vehicle"].filter(function (k) { return h[k]; }).length + (h.state !== "open" ? 1 : 0);
+    var miss = noState.filter(function (r) { return r.missing; }).length;
+    $("hc-kpis").innerHTML = kpiHtml([{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }, { l: "مفقود", v: miss, c: "c-warn" }]);
+    var nf = ["zone", "sup", "mgr", "vehicle", "missing"].filter(function (k) { return h[k]; }).length + (h.state !== "open" ? 1 : 0);
     var badge = $("hc-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
     $("hc-count").textContent = h.loadedAt ? "عرض " + Math.min(h.limit, shown.length) + " من " + shown.length : "";
     if (h.loading && !h.rows.length) { $("hc-list").innerHTML = '<div class="empty">جاري تحميل الهيدكاونت...</div>'; return; }
@@ -761,12 +764,26 @@
     var vis = shown.slice(0, h.limit);
     $("hc-list").innerHTML = vis.map(function (r) {
       var st = r.contractState === HC_OPEN ? '<span class="badge b-ok">' + HC_OPEN + "</span>" : r.contractState === HC_CLOSED ? '<span class="badge b-bad">' + HC_CLOSED + "</span>" : '<span class="badge b-mute">--</span>';
-      return '<article class="card"><div class="row between"><div class="name">' + esc(displayName(r.name)) + ' <span class="sub ltr num">#' + esc(r.id) + "</span></div>" + st + "</div>" +
+      var mb = r.missing ? ' <span class="badge b-warn" title="' + esc((r.missingBy || "") + " " + (r.missingAt || "")) + '">مفقود</span>' : "";
+      return '<article class="card"><div class="row between"><div class="name">' + esc(displayName(r.name)) + ' <span class="sub ltr num">#' + esc(r.id) + "</span></div>" + '<div style="white-space:nowrap">' + st + mb + "</div></div>" +
         '<div class="meta" style="align-items:center"><span>🛵 <b>' + esc(r.supName || "غير مسكن") + "</b></span>" + phonesHtml(r.supPhone) + "<span>🏢 " + esc(r.mgrName || "--") + "</span></div>" +
         '<div class="meta"><span>' + esc(r.zone || "--") + "</span><span>" + esc(r.vehicle || "--") + "</span><span>ينتهي: <b class=\"ltr num\">" + esc(r.endDate || "--") + "</b></span>" + (r.riderStatus ? "<span>" + esc(r.riderStatus) + "</span>" : "") + "</div>" +
         (r.startingPoints ? '<div class="meta"><span>📍 ' + esc(r.startingPoints) + "</span></div>" : "") +
-        '<div class="card-foot"><div>' + phonesHtml(r.phone) + '</div><span class="sub">بطاقة: <span class="ltr num">' + esc(r.nid || "--") + "</span></span></div></article>";
+        '<div class="meta"><span>بطاقة: <b class="ltr num">' + esc(r.nid || "--") + "</b></span>" + (r.missing && r.missingBy ? "<span>علّمه: " + esc(r.missingBy) + "</span>" : "") + "</div>" +
+        '<div class="card-foot"><div>' + phonesHtml(r.phone) + "</div>" + (canMark ? '<button class="btn sm" data-act="mark" data-id="' + esc(r.id) + '" data-flag="' + (r.missing ? 0 : 1) + '">' + (r.missing ? "إلغاء المفقود" : "تعليم مفقود") + "</button>" : "") + "</div></article>";
     }).join("") + (shown.length > vis.length ? '<button class="btn more" data-act="hcmore">عرض المزيد (' + vis.length + " من " + shown.length + ")</button>" : "");
+  }
+  function markMissing(id, flag) {
+    var row = S.hc.rows.filter(function (r) { return String(r.id) === String(id); })[0];
+    if (!row) return Promise.resolve();
+    if (flag && !window.confirm('تعليم "' + displayName(row.name) + '" كمفقود؟\nهيتشال من اختيار الشفتات ومن حساب نسبة الاختيار.')) return Promise.resolve();
+    var apply = function (res) { row.missing = flag; row.missingAt = flag ? (res.missingAt || "") : ""; row.missingBy = flag ? (res.missingBy || "") : ""; };
+    var done = function () { S.ss.rows = []; S.ss.days = []; S.ss.loadedAt = 0; renderHeadcount(); toast(flag ? "تم تعليمه مفقود" : "تم إلغاء المفقود"); };
+    if (S.demo) { apply({ missingAt: "الآن", missingBy: S.user ? S.user.name : "" }); done(); return Promise.resolve(); }
+    return jsonp(S.url, { action: "set_missing", user: S.auth.user, pin: S.auth.pin, riderId: String(id), missing: flag ? "1" : "0" }).then(function (res) {
+      if (!res || res.status !== "ok") throw new Error((res && res.message) || "تعذر الحفظ");
+      apply(res); done();
+    }).catch(function (e) { toast(e.message || "خطأ أثناء الحفظ"); });
   }
   function openHcFilters() {
     var h = S.hc, rows = h.rows, role = S.user.role;
@@ -775,10 +792,11 @@
       (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="h-sup">' + optHtml(uniqSorted(rows.map(function (r) { return r.supName; })), h.sup, "كل المشرفين") + "</select>" : "") +
       (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="h-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), h.mgr, "كل المديرين") + "</select>" : "") +
       '<label class="fl">المركبة</label><select id="h-vehicle">' + optHtml(uniqSorted(rows.map(function (r) { return r.vehicle; })), h.vehicle, "كل المركبات") + "</select>" +
+      '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
       '<div class="sh-actions"><button class="btn" id="h-clear">مسح</button><button class="btn primary" id="h-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر الهيدكاونت", html, function () {
-      $("h-apply").onclick = function () { ["state", "zone", "sup", "mgr", "vehicle"].forEach(function (k) { var el = $("h-" + k); if (el) h[k] = el.value; }); h.limit = PAGE; closeSheet(); renderHeadcount(); };
-      $("h-clear").onclick = function () { h.state = "open"; h.zone = h.sup = h.mgr = h.vehicle = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
+      $("h-apply").onclick = function () { ["state", "zone", "sup", "mgr", "vehicle", "missing"].forEach(function (k) { var el = $("h-" + k); if (el) h[k] = el.value; }); h.limit = PAGE; closeSheet(); renderHeadcount(); };
+      $("h-clear").onclick = function () { h.state = "open"; h.zone = h.sup = h.mgr = h.vehicle = h.missing = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
     });
   }
 
@@ -796,7 +814,7 @@
   function loadShifts(force) {
     var s = S.ss;
     if (s.loading) return Promise.resolve();
-    if (S.demo) { if (!s.rows.length) { var d = demoShifts(); s.rows = d.rows; s.days = d.days; s.from = d.days[0]; s.to = d.days[d.days.length - 1]; s.loadedAt = Date.now(); } renderShifts(); return Promise.resolve(); }
+    if (S.demo) { if (!s.rows.length) { var d = demoShifts(); var mset = {}; S.hc.rows.forEach(function (r) { if (r.missing) mset[String(r.id)] = true; }); s.excluded = d.rows.filter(function (r) { return mset[String(r.id)]; }).length; s.rows = d.rows.filter(function (r) { return !mset[String(r.id)]; }); s.days = d.days; s.from = d.days[0]; s.to = d.days[d.days.length - 1]; s.loadedAt = Date.now(); } renderShifts(); return Promise.resolve(); }
     if (!S.auth) return Promise.resolve();
     if (!force && s.rows.length && Date.now() - s.loadedAt < 5 * 60 * 1000) { renderShifts(); return Promise.resolve(); }
     s.loading = true; s.error = ""; renderShifts();
@@ -804,7 +822,7 @@
       if (!data || data.status !== "ok") throw new Error((data && data.message) || "تعذر تحميل اختيار الشفتات");
       if (data.kind !== "shift_selection") throw new Error("الباك إند قديم: الصق Code.gs الجديد واعمل New version");
       s.rows = Array.isArray(data.rows) ? data.rows : []; s.days = Array.isArray(data.days) ? data.days : [];
-      s.from = data.from || ""; s.to = data.to || ""; s.syncedAt = data.syncedAt || ""; s.loadedAt = Date.now();
+      s.from = data.from || ""; s.to = data.to || ""; s.syncedAt = data.syncedAt || ""; s.excluded = data.excludedMissing || 0; s.loadedAt = Date.now();
     }).catch(function (e) { s.error = e.message || String(e); toast(s.error); })
       .then(function () { s.loading = false; renderShifts(); });
   }
@@ -821,6 +839,11 @@
         if (s.sel === "1-2" && !(r.days >= 1 && r.days <= 2)) return false;
         if (s.sel === "3-4" && !(r.days >= 3 && r.days <= 4)) return false;
         if (s.sel === "5+" && r.days < 5) return false;
+        var mh = s.minH === "" ? null : parseFloat(s.minH);
+        if (mh !== null && isFinite(mh)) {
+          var hrs = s.day ? r.shifts.filter(function (x) { return x.d === s.day; }).reduce(function (t, x) { return t + x.h; }, 0) : r.hours;
+          if (hrs >= mh) return false;
+        }
         if (s.day) {
           var has = r.shifts.some(function (x) { return x.d === s.day; });
           if (s.mode === "yes" && !has) return false;
@@ -845,9 +868,9 @@
       { l: "إجمالي الساعات", v: Math.round(sumHours) },
     ]);
     var dot = $("dot-shifts"); var nn = s.rows.filter(function (r) { return r.days === 0; }).length; dot.textContent = nn; dot.classList.toggle("hidden", !nn);
-    var nf = ["sel", "day", "zone", "sup", "mgr"].filter(function (k) { return s[k]; }).length;
+    var nf = ["sel", "day", "zone", "sup", "mgr", "minH"].filter(function (k) { return s[k]; }).length;
     var badge = $("ss-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
-    $("ss-count").textContent = s.loadedAt ? (s.from && s.to ? dayParts(s.from).long + " " + dayParts(s.from).dm + " ← " + dayParts(s.to).long + " " + dayParts(s.to).dm + " • " : "") + "عرض " + Math.min(s.limit, shown.length) + " من " + shown.length : "";
+    $("ss-count").textContent = s.loadedAt ? (s.from && s.to ? dayParts(s.from).long + " " + dayParts(s.from).dm + " ← " + dayParts(s.to).long + " " + dayParts(s.to).dm + " • " : "") + "عرض " + Math.min(s.limit, shown.length) + " من " + shown.length + (s.excluded ? " • مستبعد " + s.excluded + " مفقود" : "") : "";
     if (s.loading && !s.rows.length) { $("ss-list").innerHTML = '<div class="empty">جاري تحميل اختيار الشفتات...</div>'; return; }
     if (s.error && !s.rows.length) { $("ss-list").innerHTML = '<div class="banner">' + esc(s.error) + "</div>"; return; }
     if (!shown.length) { $("ss-list").innerHTML = '<div class="empty">لا توجد نتائج مطابقة</div>'; return; }
@@ -878,6 +901,7 @@
     var s = S.ss, rows = s.rows, role = S.user.role;
     var dayOpts = s.days.map(function (d) { var p = dayParts(d); return { v: d, t: p.long + " " + p.dm }; });
     var html = '<label class="fl">الاختيار</label><select id="s-sel">' + optHtml([{ v: "none", t: "لم يختاروا شفتات" }, { v: "some", t: "اختاروا (يوم أو أكتر)" }, { v: "1-2", t: "اختاروا 1 إلى 2 يوم" }, { v: "3-4", t: "اختاروا 3 إلى 4 أيام" }, { v: "5+", t: "اختاروا 5 أيام أو أكتر" }], s.sel, "كل المناديب") + "</select>" +
+      '<label class="fl">ساعات أقل من</label><input id="s-minh" type="number" min="0" inputmode="numeric" placeholder="مثلاً 30" value="' + esc(s.minH) + '" />' +
       '<label class="fl">اليوم</label><select id="s-day">' + optHtml(dayOpts, s.day, "كل الأيام") + "</select>" +
       '<label class="fl">اختيار اليوم</label><select id="s-mode"><option value="yes"' + (s.mode === "yes" ? " selected" : "") + '>اختاروا اليوم ده</option><option value="no"' + (s.mode === "no" ? " selected" : "") + ">لم يختاروا اليوم ده</option></select>" +
       '<label class="fl">الزون</label><select id="s-zone">' + optHtml(uniqSorted(rows.map(function (r) { return r.zone; })), s.zone, "كل الزونات") + "</select>" +
@@ -885,8 +909,8 @@
       (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="s-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), s.mgr, "كل المديرين") + "</select>" : "") +
       '<div class="sh-actions"><button class="btn" id="s-clear">مسح</button><button class="btn primary" id="s-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر اختيار الشفتات", html, function () {
-      $("s-apply").onclick = function () { s.sel = $("s-sel").value; s.day = $("s-day").value; s.mode = $("s-mode").value; ["zone", "sup", "mgr"].forEach(function (k) { var el = $("s-" + k); if (el) s[k] = el.value; }); s.limit = PAGE; closeSheet(); renderShifts(); };
-      $("s-clear").onclick = function () { s.sel = s.day = s.zone = s.sup = s.mgr = ""; s.mode = "yes"; s.limit = PAGE; closeSheet(); renderShifts(); };
+      $("s-apply").onclick = function () { s.sel = $("s-sel").value; s.minH = $("s-minh").value.trim(); s.day = $("s-day").value; s.mode = $("s-mode").value; ["zone", "sup", "mgr"].forEach(function (k) { var el = $("s-" + k); if (el) s[k] = el.value; }); s.limit = PAGE; closeSheet(); renderShifts(); };
+      $("s-clear").onclick = function () { s.sel = s.day = s.zone = s.sup = s.mgr = s.minH = ""; s.mode = "yes"; s.limit = PAGE; closeSheet(); renderShifts(); };
     });
   }
 
@@ -962,7 +986,10 @@
       var more = e.target.closest('[data-act="more"]'); if (more) { S.live.limit += PAGE; renderLive(); return; }
       var d = e.target.closest('[data-act="detail"]'); if (d) { var card = d.closest("[data-id]"); if (card) openRider(card.getAttribute("data-id")); }
     });
-    $("hc-list").addEventListener("click", function (e) { if (e.target.closest('[data-act="hcmore"]')) { S.hc.limit += PAGE; renderHeadcount(); } });
+    $("hc-list").addEventListener("click", function (e) {
+      if (e.target.closest('[data-act="hcmore"]')) { S.hc.limit += PAGE; renderHeadcount(); return; }
+      var m = e.target.closest('[data-act="mark"]'); if (m) markMissing(m.getAttribute("data-id"), m.getAttribute("data-flag") === "1");
+    });
     $("ss-list").addEventListener("click", function (e) {
       if (e.target.closest('[data-act="ssmore"]')) { S.ss.limit += PAGE; renderShifts(); return; }
       if (e.target.closest("a")) return;
