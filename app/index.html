@@ -374,38 +374,14 @@
               class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500"
             />
 
-            <select id="filter-status" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
-              <option value="">كل الحالات (Status)</option>
-              <option value="working">يعمل (Working)</option>
-              <option value="late">متأخر (Late)</option>
-              <option value="break">راحة (Break)</option>
-              <option value="issue">مشكلة / تنبيه</option>
-              <option value="starting">بداية الشفت (Starting)</option>
-              <option value="ending">نهاية الشفت (Ending)</option>
-              <option value="temp">متوقف مؤقتاً (Temp not working)</option>
-              <option value="other">أخرى</option>
-            </select>
+            <div id="filter-status" class="ms-host relative"></div>
 
-            <select id="filter-zone" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
-              <option value="">كل المناطق (Zone)</option>
-            </select>
+            <div id="filter-zone" class="ms-host relative"></div>
 
-            <select id="filter-manager" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
-              <option value="">كل مديري المناطق</option>
-            </select>
+            <div id="filter-manager" class="ms-host relative"></div>
 
-            <select id="filter-supervisor" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
-              <option value="">كل المشرفين</option>
-            </select>
-            <select id="filter-flag" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
-              <option value="">كل المناديب</option>
-              <option value="short">شفت أقل من 8 ساعات</option>
-              <option value="longbreak">بريكات فوق 30 دقيقة</option>
-              <option value="wallethigh">محفظة مرتفعة (2000+)</option>
-              <option value="walletamber">محفظة 1000 إلى 2000</option>
-              <option value="walletneg">محفظة سالبة</option>
-              <option value="hasorder">معاه أوردر</option>
-            </select>
+            <div id="filter-supervisor" class="ms-host relative"></div>
+            <div id="filter-flag" class="ms-host relative"></div>
           </div>
 
           <div class="flex items-center justify-between gap-2 flex-wrap pt-1">
@@ -462,8 +438,8 @@
             <p class="text-xs t-sub">توزيع حالات المناديب حسب كل مشرف ومدير المنطقة التابع له</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <select id="sv-filter-sup" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المشرفين</option></select>
-            <select id="sv-filter-mgr" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل مديري المناطق</option></select>
+            <div id="sv-filter-sup" class="ms-host relative"></div>
+            <div id="sv-filter-mgr" class="ms-host relative"></div>
             <span id="sup-cards-count" class="ltr-num text-xs font-extrabold px-3 py-1 rounded-xl t-panel">0 مشرف</span>
           </div>
         </div>
@@ -506,13 +482,14 @@
               <option value="3-4">اختاروا 3 إلى 4 أيام</option>
               <option value="5+">اختاروا 5 أيام أو أكتر</option>
             </select>
-            <select id="ss-filter-zone" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل الزونات</option></select>
-            <select id="ss-filter-supervisor" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المشرفين</option></select>
-            <select id="ss-filter-manager" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل مديري المناطق</option></select>
-            <select id="ss-filter-day" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل الأيام</option></select>
+            <div id="ss-filter-zone" class="ms-host relative"></div>
+            <div id="ss-filter-supervisor" class="ms-host relative"></div>
+            <div id="ss-filter-manager" class="ms-host relative"></div>
+            <div id="ss-filter-day" class="ms-host relative"></div>
             <select id="ss-filter-daymode" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
-              <option value="yes">اختاروا اليوم ده</option>
-              <option value="no">لم يختاروا اليوم ده</option>
+              <option value="any">اختاروا أي يوم منهم</option>
+              <option value="all">اختاروا كل الأيام دي</option>
+              <option value="none">لم يختاروا أي يوم منهم</option>
             </select>
             <input id="ss-filter-minhours" type="number" min="0" step="1" inputmode="numeric" placeholder="ساعات أقل من..." title="يعرض اللي إجمالي ساعاته أقل من الرقم ده (ولو اخترت يوم: ساعات اليوم ده)" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
           </div>
@@ -543,26 +520,43 @@
           </div>
         </div>
 
-        <section class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+        <section class="grid grid-cols-2 sm:grid-cols-6 gap-1.5">
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold t-sub leading-tight">المعروض</div><div id="hc-kpi-shown" class="ltr-num text-base font-black leading-tight">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 leading-tight">عقد مفتوح</div><div id="hc-kpi-open" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-rose-600 dark:text-rose-400 leading-tight">عقد مقفول</div><div id="hc-kpi-closed" class="ltr-num text-base font-black leading-tight text-rose-600 dark:text-rose-400">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">مفقود</div><div id="hc-kpi-missing" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div></div>
+          <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">ينتهي خلال 30 يوم</div><div id="hc-kpi-expiring" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div></div>
           <div id="hc-kpi-unassigned-wrap" class="hidden t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-rose-600 dark:text-rose-400 leading-tight">ناقص التسكين</div><div id="hc-kpi-unassigned" class="ltr-num text-base font-black leading-tight text-rose-600 dark:text-rose-400">0</div></div>
         </section>
 
         <div class="t-card rounded-2xl p-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2">
             <input id="hc-search" type="text" placeholder="بحث بكود الطيار أو الاسم..." class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
             <select id="hc-filter-state" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
               <option value="open" selected>عقد مفتوح</option>
               <option value="closed">عقد مقفول</option>
               <option value="">كل الحالات</option>
             </select>
-            <select id="hc-filter-zone" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل الزونات</option></select>
-            <select id="hc-filter-supervisor" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المشرفين</option></select>
-            <select id="hc-filter-manager" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل مديري المناطق</option></select>
-            <select id="hc-filter-vehicle" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المركبات</option></select>
+            <div id="hc-filter-zone" class="ms-host relative"></div>
+            <div id="hc-filter-supervisor" class="ms-host relative"></div>
+            <div id="hc-filter-manager" class="ms-host relative"></div>
+            <div id="hc-filter-vehicle" class="ms-host relative"></div>
+            <select id="hc-filter-expiry" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
+              <option value="">كل العقود (تاريخ الانتهاء)</option>
+              <option value="expired">منتهي</option>
+              <option value="7">ينتهي خلال 7 أيام</option>
+              <option value="15">ينتهي خلال 15 يوم</option>
+              <option value="30">ينتهي خلال 30 يوم</option>
+              <option value="60">ينتهي خلال 60 يوم</option>
+              <option value="90">ينتهي خلال 90 يوم</option>
+              <option value="range">فترة محددة...</option>
+            </select>
+            <div id="hc-exp-range" class="hidden flex items-center gap-1.5 sm:col-span-2">
+              <span class="text-[11px] t-sub font-bold">من</span>
+              <input id="hc-exp-from" type="date" class="flex-1 min-w-0 px-2 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none" />
+              <span class="text-[11px] t-sub font-bold">إلى</span>
+              <input id="hc-exp-to" type="date" class="flex-1 min-w-0 px-2 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none" />
+            </div>
             <select id="hc-filter-missing" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
               <option value="">مفقود وغير مفقود</option>
               <option value="no">غير المفقودين</option>
@@ -1216,48 +1210,60 @@
       const val = (id) => document.getElementById(id)?.value || "";
       const q = val("hc-search").trim().toLowerCase();
       const stF = ignoreState ? "" : val("hc-filter-state");
-      const zoneF = val("hc-filter-zone");
-      const supF = val("hc-filter-supervisor");
-      const mgrF = val("hc-filter-manager");
-      const vehF = val("hc-filter-vehicle");
+      const zoneF = msVals("hc-filter-zone");
+      const supF = msVals("hc-filter-supervisor");
+      const mgrF = msVals("hc-filter-manager");
+      const vehF = msVals("hc-filter-vehicle");
       const missF = val("hc-filter-missing");
       const assignF = val("hc-filter-assign");
-      return state.headcount.rows.filter((r) => {
+      const expF = val("hc-filter-expiry");
+      const today = todayDayNum();
+      const fromN = parseDayNum(val("hc-exp-from"));
+      const toN = parseDayNum(val("hc-exp-to"));
+      const out = state.headcount.rows.filter((r) => {
         if (missF === "no" && r.missing) return false;
         if (missF === "yes" && !r.missing) return false;
         if (assignF === "incomplete" && !hcIncomplete(r)) return false;
         if (assignF === "complete" && hcIncomplete(r)) return false;
         if (stF === "open" && r.contractState !== HC_OPEN) return false;
         if (stF === "closed" && r.contractState !== HC_CLOSED) return false;
-        if (zoneF && (r.zone || "") !== zoneF) return false;
-        if (supF && (r.supName || "") !== supF) return false;
-        if (mgrF && (r.mgrName || "") !== mgrF) return false;
-        if (vehF && (r.vehicle || "") !== vehF) return false;
+        if (zoneF.length && !zoneF.includes(r.zone || "")) return false;
+        if (supF.length && !supF.includes(r.supName || "")) return false;
+        if (mgrF.length && !mgrF.includes(r.mgrName || "")) return false;
+        if (vehF.length && !vehF.includes(r.vehicle || "")) return false;
+        if (expF) {
+          const endN = parseDayNum(r.endDate);
+          if (endN === null) return false;
+          const left = endN - today;
+          if (expF === "expired") { if (left >= 0) return false; }
+          else if (expF === "range") {
+            if (fromN !== null && endN < fromN) return false;
+            if (toN !== null && endN > toN) return false;
+          } else {
+            const n = parseInt(expF, 10);
+            if (left < 0 || left > n) return false;
+          }
+        }
         if (q) {
           const hay = `${r.id} ${r.name}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+      if (expF) out.sort((x, y) => (parseDayNum(x.endDate) || 0) - (parseDayNum(y.endDate) || 0));
+      return out;
     }
 
     function populateHeadcountFilters() {
       const rows = state.headcount.rows;
-      const fill = (id, allLabel, values) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const prev = el.value;
-        const list = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
-        el.innerHTML = `<option value="">${allLabel}</option>` + list.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
-        el.value = list.includes(prev) ? prev : "";
-      };
-      fill("hc-filter-zone", "كل الزونات", rows.map((r) => r.zone));
-      fill("hc-filter-supervisor", "كل المشرفين", rows.map((r) => r.supName));
-      fill("hc-filter-manager", "كل مديري المناطق", rows.map((r) => r.mgrName));
-      fill("hc-filter-vehicle", "كل المركبات", rows.map((r) => r.vehicle));
+      msSetOptions("hc-filter-zone", rows.map((r) => r.zone).filter(Boolean));
+      msSetOptions("hc-filter-supervisor", rows.map((r) => r.supName).filter(Boolean));
+      msSetOptions("hc-filter-manager", rows.map((r) => r.mgrName).filter(Boolean));
+      msSetOptions("hc-filter-vehicle", rows.map((r) => r.vehicle).filter(Boolean));
     }
 
-    function hcCountTableHtml(title, rows, keyFn) {
+    
+function hcCountTableHtml(title, rows, keyFn) {
       const map = {};
       rows.forEach((r) => {
         const k = keyFn(r) || "--";
@@ -1311,6 +1317,7 @@
       if (loadedEl) loadedEl.textContent = hc.loadedAt ? "آخر تحميل: " + new Date(hc.loadedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
 
       populateHeadcountFilters();
+      document.getElementById("hc-exp-range")?.classList.toggle("hidden", (document.getElementById("hc-filter-expiry")?.value || "") !== "range");
 
       const noState = hcFilteredRows(true);
       const shown = hcFilteredRows(false);
@@ -1318,6 +1325,8 @@
       const closedCount = noState.filter((r) => r.contractState === HC_CLOSED).length;
       const missingCount = noState.filter((r) => r.missing).length;
       const unassignedCount = noState.filter((r) => r.contractState === HC_OPEN && hcIncomplete(r)).length;
+      const expEl = document.getElementById("hc-kpi-expiring");
+      if (expEl) expEl.textContent = noState.filter((r) => r.contractState === HC_OPEN).filter((r) => { const l = contractDaysLeft(r); return l !== null && l >= 0 && l <= 30; }).length;
       const unEl = document.getElementById("hc-kpi-unassigned");
       if (unEl) unEl.textContent = unassignedCount;
 
@@ -1385,7 +1394,7 @@
             <td class="py-1.5 px-2.5 whitespace-nowrap">${escHtml(r.zone) || "--"}</td>
             <td class="py-1.5 px-2.5 whitespace-nowrap">${escHtml(r.vehicle) || "--"}</td>
             <td class="py-1.5 px-2.5 whitespace-normal max-w-[220px] leading-tight">${escHtml(r.startingPoints) || "--"}</td>
-            <td class="py-1.5 px-2.5 ltr-num whitespace-nowrap">${escHtml(r.endDate) || "--"}</td>
+            <td class="py-1.5 px-2.5 ltr-num whitespace-nowrap leading-tight">${escHtml(r.endDate) || "--"}${(() => { const l = contractDaysLeft(r); if (l === null) return ""; if (l < 0) return `<div class="text-[10px] font-extrabold text-rose-600 dark:text-rose-400">منتهي من ${-l} يوم</div>`; if (l <= 7) return `<div class="text-[10px] font-extrabold text-rose-600 dark:text-rose-400">باقي ${l} يوم</div>`; if (l <= 30) return `<div class="text-[10px] font-extrabold text-amber-600 dark:text-amber-400">باقي ${l} يوم</div>`; return `<div class="text-[10px] t-sub">باقي ${l} يوم</div>`; })()}</td>
             <td class="py-1.5 px-2.5 whitespace-nowrap">${stBadge}${missBadge}${r.riderStatus ? `<div class="t-sub text-[10px] leading-tight">${escHtml(r.riderStatus)}</div>` : ""}</td>
             <td class="py-1.5 px-2.5 whitespace-nowrap">${action}</td>
           </tr>`;
@@ -1529,9 +1538,9 @@
     function exportHeadcountCsv() {
       const rows = hcFilteredRows(false);
       if (!rows.length) { showToast("لا توجد صفوف للتصدير", "error"); return; }
-      const headers = ["Name", "Rider_ID", "Phone", "National_ID", "Zone", "Supervisor", "Supervisor_Phone", "Area_Manager", "Vehicle", "Starting_Points", "Contract_End", "Contract_State", "Missing", "Missing_By", "Rider_Status", "Mapping_Match"];
+      const headers = ["Name", "Rider_ID", "Phone", "National_ID", "Zone", "Supervisor", "Supervisor_Phone", "Area_Manager", "Vehicle", "Starting_Points", "Contract_End", "Days_Left", "Contract_State", "Missing", "Missing_By", "Rider_Status", "Mapping_Match"];
       const matchLabel = (m) => (m === "nid" ? "بالرقم القومي" : m === "code" ? "بالكود" : "غير مسكن");
-      const data = rows.map((r) => [r.name, r.id, r.phone, r.nid, r.zone, r.supName, r.supPhone, r.mgrName, r.vehicle, r.startingPoints, r.endDate, r.contractState, r.missing ? "مفقود" : "", r.missingBy || "", r.riderStatus, matchLabel(r.matchedBy)]);
+      const data = rows.map((r) => [r.name, r.id, r.phone, r.nid, r.zone, r.supName, r.supPhone, r.mgrName, r.vehicle, r.startingPoints, r.endDate, (() => { const l = contractDaysLeft(r); return l === null ? "" : l; })(), r.contractState, r.missing ? "مفقود" : "", r.missingBy || "", r.riderStatus, matchLabel(r.matchedBy)]);
       const kind = downloadTable("tayar_headcount", headers, data);
       showToast(kind === "xlsx" ? "تم تصدير الهيدكاونت (Excel)" : "تم تصدير الهيدكاونت (CSV)", "success");
     }
@@ -1632,69 +1641,55 @@
       }
     }
 
-    function ssDayRow(r, day) {
-      const list = r.shifts.filter((x) => x.d === day);
-      return Object.assign({}, r, { days: list.length ? 1 : 0, hours: list.reduce((t, x) => t + x.h, 0) });
+    function ssDayRow(r, days) {
+      const set = new Set(days);
+      const list = r.shifts.filter((x) => set.has(x.d));
+      return Object.assign({}, r, { days: new Set(list.map((x) => x.d)).size, hours: list.reduce((t, x) => t + x.h, 0) });
     }
 
     function ssFilteredRows(ignoreSelection) {
       const val = (id) => document.getElementById(id)?.value || "";
       const q = val("ss-search").trim().toLowerCase();
       const selF = ignoreSelection ? "" : val("ss-filter-selection");
-      const dayF = ignoreSelection ? "" : val("ss-filter-day");
-      const modeF = val("ss-filter-daymode") || "yes";
+      const dayF = ignoreSelection ? [] : msVals("ss-filter-day");
+      const modeF = val("ss-filter-daymode") || "any";
       const minRaw = ignoreSelection ? "" : val("ss-filter-minhours");
       const minH = minRaw === "" ? null : parseFloat(minRaw);
-      const zoneF = val("ss-filter-zone");
-      const supF = val("ss-filter-supervisor");
-      const mgrF = val("ss-filter-manager");
+      const zoneF = msVals("ss-filter-zone");
+      const supF = msVals("ss-filter-supervisor");
+      const mgrF = msVals("ss-filter-manager");
       return state.shiftSel.rows.filter((r) => {
         if (selF === "none" && r.days !== 0) return false;
         if (selF === "some" && r.days < 1) return false;
         if (selF === "1-2" && !(r.days >= 1 && r.days <= 2)) return false;
         if (selF === "3-4" && !(r.days >= 3 && r.days <= 4)) return false;
         if (selF === "5+" && r.days < 5) return false;
-        if (dayF) {
-          const has = r.shifts.some((x) => x.d === dayF);
-          if (modeF === "yes" && !has) return false;
-          if (modeF === "no" && has) return false;
+        if (dayF.length) {
+          const have = new Set(r.shifts.map((x) => x.d));
+          const cnt = dayF.filter((d) => have.has(d)).length;
+          if (modeF === "any" && cnt === 0) return false;
+          if (modeF === "all" && cnt !== dayF.length) return false;
+          if (modeF === "none" && cnt !== 0) return false;
         }
         if (minH !== null && Number.isFinite(minH)) {
-          const hrs = dayF ? r.shifts.filter((x) => x.d === dayF).reduce((t, x) => t + x.h, 0) : r.hours;
+          const hrs = dayF.length ? ssDayRow(r, dayF).hours : r.hours;
           if (hrs >= minH) return false;
         }
-        if (zoneF && (r.zone || "") !== zoneF) return false;
-        if (supF && (r.supName || "") !== supF) return false;
-        if (mgrF && (r.mgrName || "") !== mgrF) return false;
+        if (zoneF.length && !zoneF.includes(r.zone || "")) return false;
+        if (supF.length && !supF.includes(r.supName || "")) return false;
+        if (mgrF.length && !mgrF.includes(r.mgrName || "")) return false;
         if (q && !`${r.id} ${r.name}`.toLowerCase().includes(q)) return false;
         return true;
       });
     }
 
-    function populateShiftSelFilters() {
+    
+function populateShiftSelFilters() {
       const rows = state.shiftSel.rows;
-      const fill = (id, allLabel, values) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const prev = el.value;
-        const list = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
-        el.innerHTML = `<option value="">${allLabel}</option>` + list.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
-        el.value = list.includes(prev) ? prev : "";
-      };
-      fill("ss-filter-zone", "كل الزونات", rows.map((r) => r.zone));
-      fill("ss-filter-supervisor", "كل المشرفين", rows.map((r) => r.supName));
-      fill("ss-filter-manager", "كل مديري المناطق", rows.map((r) => r.mgrName));
-
-      const dayEl = document.getElementById("ss-filter-day");
-      if (dayEl) {
-        const prev = dayEl.value;
-        const days = state.shiftSel.days || [];
-        dayEl.innerHTML = `<option value="">كل الأيام</option>` + days.map((d) => {
-          const p = dayParts(d);
-          return `<option value="${escHtml(d)}">${escHtml(p.wd)} ${escHtml(p.dm)}</option>`;
-        }).join("");
-        dayEl.value = days.includes(prev) ? prev : "";
-      }
+      msSetOptions("ss-filter-zone", rows.map((r) => r.zone).filter(Boolean));
+      msSetOptions("ss-filter-supervisor", rows.map((r) => r.supName).filter(Boolean));
+      msSetOptions("ss-filter-manager", rows.map((r) => r.mgrName).filter(Boolean));
+      msSetOptions("ss-filter-day", (state.shiftSel.days || []).map((d) => { const p = dayParts(d); return { v: d, t: `${p.wd} ${p.dm}` }; }));
     }
 
     function ssGroupTableHtml(title, rows, keyFn) {
@@ -1760,14 +1755,14 @@
 
       populateShiftSelFilters();
 
-      const dayF = document.getElementById("ss-filter-day")?.value || "";
+      const dayF = msVals("ss-filter-day");
       const modeEl = document.getElementById("ss-filter-daymode");
-      if (modeEl) modeEl.disabled = !dayF;
+      if (modeEl) modeEl.disabled = !dayF.length;
 
       const noSel = ssFilteredRows(true);
       const shown = ssFilteredRows(false);
       // لو اخترت يوم: الأرقام بتبقى عن اليوم ده بس
-      const basis = dayF ? noSel.map((r) => ssDayRow(r, dayF)) : noSel;
+      const basis = dayF.length ? noSel.map((r) => ssDayRow(r, dayF)) : noSel;
       const selected = basis.filter((r) => r.days > 0).length;
       const none = basis.length - selected;
       const sumDays = basis.reduce((t, r) => t + r.days, 0);
@@ -1776,8 +1771,8 @@
       document.getElementById("ss-kpi-selected").textContent = selected;
       document.getElementById("ss-kpi-none").textContent = none;
       const avgLabel = document.getElementById("ss-kpi-avg-label");
-      if (avgLabel) avgLabel.textContent = dayF ? "نسبة الاختيار" : "متوسط الأيام";
-      document.getElementById("ss-kpi-avg").textContent = dayF
+      if (avgLabel) avgLabel.textContent = dayF.length ? "نسبة الاختيار" : "متوسط الأيام";
+      document.getElementById("ss-kpi-avg").textContent = dayF.length
         ? (basis.length ? Math.round((selected / basis.length) * 100) + "%" : "0%")
         : (basis.length ? (sumDays / basis.length).toFixed(1) : "0.0");
       document.getElementById("ss-kpi-hours").textContent = Math.round(sumHours);
@@ -1805,7 +1800,7 @@
           <th class="py-1.5 px-2.5 whitespace-nowrap">الأيام / الساعات</th>
           ${dayList.map((d) => {
             const p = dayParts(d);
-            const sel = d === dayF ? "bg-sky-500/15 text-sky-600 dark:text-sky-400" : "";
+            const sel = dayF.includes(d) ? "bg-sky-500/15 text-sky-600 dark:text-sky-400" : "";
             return `<th class="py-1.5 px-2 text-center whitespace-nowrap leading-tight ${sel}"><div>${escHtml(p.wd)}</div><div class="ltr-num font-semibold">${escHtml(p.dm)}</div></th>`;
           }).join("")}
         </tr>`;
@@ -1882,7 +1877,188 @@
       showToast(kind === "xlsx" ? "تم تصدير اختيار الشفتات (Excel)" : "تم تصدير اختيار الشفتات (CSV)", "success");
     }
 
-    function classifyStatus(rawStatus, rawReason) {
+    /* ---------------- Multi-select filters ---------------- */
+    const MS = {};
+
+    function msVals(id) { return MS[id] ? Array.from(MS[id].selected) : []; }
+
+    function msFire(id) {
+      const host = document.getElementById(id);
+      if (host) host.dispatchEvent(new Event("change"));
+    }
+
+    function msRenderBtn(id) {
+      const m = MS[id]; const host = document.getElementById(id);
+      if (!m || !host) return;
+      const n = m.selected.size;
+      let txt = m.label;
+      if (n === 1) {
+        const v = Array.from(m.selected)[0];
+        const o = m.options.find((x) => x.v === v);
+        txt = o ? o.t : v;
+      } else if (n > 1) {
+        txt = `${n} ${m.unit}`;
+      }
+      const t = host.querySelector("[data-ms-txt]");
+      if (t) t.textContent = txt;
+      const b = host.querySelector("[data-ms-btn]");
+      if (b) { b.classList.toggle("ring-1", n > 0); b.classList.toggle("ring-sky-500", n > 0); }
+    }
+
+    function msRenderList(id) {
+      const m = MS[id]; const host = document.getElementById(id);
+      if (!m || !host) return;
+      const list = host.querySelector("[data-ms-list]");
+      if (!list) return;
+      const q = m.q.trim().toLowerCase();
+      const items = m.options.filter((o) => !q || String(o.t).toLowerCase().includes(q));
+      list.innerHTML = items.length
+        ? items.map((o) => `<label class="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-zinc-500/10 cursor-pointer text-xs font-semibold"><input type="checkbox" data-ms-cb value="${escHtml(o.v)}" ${m.selected.has(o.v) ? "checked" : ""} class="cursor-pointer" /><span class="truncate">${escHtml(o.t)}</span></label>`).join("")
+        : `<div class="text-[11px] t-sub px-2 py-1">لا توجد خيارات</div>`;
+    }
+
+    function msCloseAll() {
+      document.querySelectorAll(".ms-host [data-ms-panel]").forEach((p) => p.classList.add("hidden"));
+    }
+
+    function msInit(id, cfg) {
+      const host = document.getElementById(id);
+      if (!host) return;
+      MS[id] = {
+        label: cfg.label,
+        unit: cfg.unit || "عناصر",
+        options: (cfg.options || []).map((o) => (typeof o === "string" ? { v: o, t: o } : o)),
+        selected: new Set(),
+        q: "",
+        sig: "",
+      };
+      MS[id].sig = JSON.stringify(MS[id].options.map((o) => [o.v, o.t]));
+      host.classList.add("ms-host", "relative");
+      host.innerHTML = `
+        <button type="button" data-ms-btn class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold cursor-pointer focus:outline-none"><span data-ms-txt class="truncate"></span><span class="t-sub text-[10px]">▾</span></button>
+        <div data-ms-panel class="hidden absolute start-0 top-full mt-1 z-40 w-64 max-w-[80vw] t-card rounded-xl shadow-xl border t-border p-2 space-y-1.5">
+          <input data-ms-search type="text" placeholder="بحث..." class="w-full px-2 py-1 rounded-lg t-panel text-xs font-semibold focus:outline-none" />
+          <div class="flex gap-1.5">
+            <button type="button" data-ms-all class="flex-1 px-2 py-1 rounded-lg t-panel text-[11px] font-bold cursor-pointer">تحديد الكل</button>
+            <button type="button" data-ms-none class="flex-1 px-2 py-1 rounded-lg t-panel text-[11px] font-bold cursor-pointer">مسح</button>
+          </div>
+          <div data-ms-list class="max-h-52 overflow-auto space-y-0.5"></div>
+        </div>`;
+      const syncFromCb = (e) => {
+        const cb = e.target.closest ? e.target.closest("[data-ms-cb]") : null;
+        if (!cb) return false;
+        if (cb.checked) MS[id].selected.add(cb.value); else MS[id].selected.delete(cb.value);
+        msRenderBtn(id);
+        return true;
+      };
+      host.addEventListener("input", (e) => {
+        if (e.target.matches && e.target.matches("[data-ms-search]")) {
+          e.stopPropagation(); // البحث جوه القايمة مايشغّلش إعادة رسم الصفحة
+          MS[id].q = e.target.value;
+          msRenderList(id);
+          return;
+        }
+        syncFromCb(e);
+      }, true);
+      host.addEventListener("change", (e) => { syncFromCb(e); }, true);
+      host.addEventListener("click", (e) => {
+        if (e.target.closest("[data-ms-btn]")) {
+          const panel = host.querySelector("[data-ms-panel]");
+          const willOpen = panel.classList.contains("hidden");
+          msCloseAll();
+          if (willOpen) { panel.classList.remove("hidden"); const si = host.querySelector("[data-ms-search]"); if (si) si.focus(); }
+          return;
+        }
+        if (e.target.closest("[data-ms-all]")) {
+          const q = MS[id].q.trim().toLowerCase();
+          MS[id].options.filter((o) => !q || String(o.t).toLowerCase().includes(q)).forEach((o) => MS[id].selected.add(o.v));
+          msRenderBtn(id); msRenderList(id); msFire(id);
+          return;
+        }
+        if (e.target.closest("[data-ms-none]")) {
+          MS[id].selected.clear();
+          msRenderBtn(id); msRenderList(id); msFire(id);
+        }
+      });
+      msRenderBtn(id);
+      msRenderList(id);
+    }
+
+    function msSetOptions(id, values) {
+      const m = MS[id];
+      if (!m) return;
+      let opts = (values || []).map((o) => (typeof o === "string" ? { v: o, t: o } : o)).filter((o) => o && o.v !== "" && o.v !== undefined && o.v !== null);
+      const seen = new Set();
+      opts = opts.filter((o) => (seen.has(o.v) ? false : (seen.add(o.v), true)));
+      if (values && values.length && typeof values[0] === "string") opts.sort((a, b) => String(a.t).localeCompare(String(b.t), "ar"));
+      const sig = JSON.stringify(opts.map((o) => [o.v, o.t]));
+      const changed = sig !== m.sig;
+      m.sig = sig;
+      m.options = opts;
+      const valid = new Set(opts.map((o) => o.v));
+      Array.from(m.selected).forEach((v) => { if (!valid.has(v)) m.selected.delete(v); });
+      msRenderBtn(id);
+      if (changed) msRenderList(id);
+    }
+
+    function msSelect(id, values) {
+      const m = MS[id];
+      if (!m) return;
+      m.selected = new Set(values || []);
+      msRenderBtn(id); msRenderList(id); msFire(id);
+    }
+
+    function msClear(id) {
+      const m = MS[id];
+      if (!m) return;
+      m.selected.clear(); m.q = "";
+      msRenderBtn(id); msRenderList(id);
+    }
+
+    function initMultiSelects() {
+      msInit("filter-status", { label: "كل الحالات (Status)", unit: "حالات", options: [
+        { v: "working", t: "يعمل (Working)" }, { v: "late", t: "متأخر (Late)" }, { v: "break", t: "راحة (Break)" },
+        { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" },
+        { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" } ] });
+      msInit("filter-zone", { label: "كل المناطق (Zone)", unit: "زونات" });
+      msInit("filter-manager", { label: "كل مديري المناطق", unit: "مديرين" });
+      msInit("filter-supervisor", { label: "كل المشرفين", unit: "مشرفين" });
+      msInit("filter-flag", { label: "كل المناديب", unit: "تنبيهات", options: [
+        { v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة مرتفعة (2000+)" },
+        { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" } ] });
+      msInit("sv-filter-sup", { label: "كل المشرفين", unit: "مشرفين" });
+      msInit("sv-filter-mgr", { label: "كل مديري المناطق", unit: "مديرين" });
+      msInit("hc-filter-zone", { label: "كل الزونات", unit: "زونات" });
+      msInit("hc-filter-supervisor", { label: "كل المشرفين", unit: "مشرفين" });
+      msInit("hc-filter-manager", { label: "كل مديري المناطق", unit: "مديرين" });
+      msInit("hc-filter-vehicle", { label: "كل المركبات", unit: "مركبات" });
+      msInit("ss-filter-zone", { label: "كل الزونات", unit: "زونات" });
+      msInit("ss-filter-supervisor", { label: "كل المشرفين", unit: "مشرفين" });
+      msInit("ss-filter-manager", { label: "كل مديري المناطق", unit: "مديرين" });
+      msInit("ss-filter-day", { label: "كل الأيام", unit: "أيام" });
+      document.addEventListener("click", (e) => { if (!e.target.closest(".ms-host")) msCloseAll(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") msCloseAll(); });
+    }
+
+    /* ---------------- contract expiry helpers ---------------- */
+    function parseDayNum(str) {
+      const t = String(str || "").trim();
+      let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000;
+      m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) {
+        const a = +m[1], b = +m[2];
+        const day = a > 12 ? a : b;
+        const mon = a > 12 ? b : a;
+        return Date.UTC(+m[3], mon - 1, day) / 86400000;
+      }
+      return null;
+    }
+    function todayDayNum() { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000; }
+    function contractDaysLeft(r) { const d = parseDayNum(r.endDate); return d === null ? null : d - todayDayNum(); }
+
+    
+function classifyStatus(rawStatus, rawReason) {
       const s = String(rawStatus || "").trim().toLowerCase();
       const r = String(rawReason || "").trim().toLowerCase();
       if (r.includes("accident") || r.includes("issue") || s.includes("issue") || s.includes("error")) {
@@ -2059,18 +2235,9 @@
     }
 
     function populateFilterOptions() {
-      const zoneSelect = document.getElementById("filter-zone");
-      const mgrSelect = document.getElementById("filter-manager");
-      const supSelect = document.getElementById("filter-supervisor");
-
-      const prevZone = zoneSelect?.value || "";
-      const prevMgr = mgrSelect?.value || "";
-      const prevSup = supSelect?.value || "";
-
       const zones = new Set();
       const managers = new Set();
       const supervisors = new Set();
-
       state.rows.forEach((row) => {
         const rId = String(row[0] || "").trim();
         const zone = String(row[4] || "").trim();
@@ -2079,36 +2246,20 @@
         if (assign.mgrName && assign.mgrName !== "--") managers.add(assign.mgrName);
         if (assign.supName && assign.supName !== "غير مسكن") supervisors.add(assign.supName);
       });
-
       (state.team.managers || []).forEach((m) => m.name && managers.add(m.name));
-      (state.team.supervisors || []).forEach((s) => s.name && supervisors.add(s.name));
-
-      if (zoneSelect) {
-        zoneSelect.innerHTML = `<option value="">كل المناطق (Zone)</option>` +
-          Array.from(zones).sort((a, b) => a.localeCompare(b, "ar")).map((z) => `<option value="${z}">${z}</option>`).join("");
-        zoneSelect.value = zones.has(prevZone) ? prevZone : "";
-      }
-
-      if (mgrSelect) {
-        mgrSelect.innerHTML = `<option value="">كل مديري المناطق</option>` +
-          Array.from(managers).sort((a, b) => a.localeCompare(b, "ar")).map((m) => `<option value="${m}">${m}</option>`).join("");
-        mgrSelect.value = managers.has(prevMgr) ? prevMgr : "";
-      }
-
-      if (supSelect) {
-        supSelect.innerHTML = `<option value="">كل المشرفين</option>` +
-          Array.from(supervisors).sort((a, b) => a.localeCompare(b, "ar")).map((s) => `<option value="${s}">${s}</option>`).join("");
-        supSelect.value = supervisors.has(prevSup) ? prevSup : "";
-      }
+      (state.team.supervisors || []).forEach((x) => x.name && supervisors.add(x.name));
+      msSetOptions("filter-zone", Array.from(zones));
+      msSetOptions("filter-manager", Array.from(managers));
+      msSetOptions("filter-supervisor", Array.from(supervisors));
     }
 
     function applyFiltersAndRender() {
       const q = (document.getElementById("filter-search")?.value || "").trim().toLowerCase();
-      const statusFilter = document.getElementById("filter-status")?.value || "";
-      const zoneFilter = document.getElementById("filter-zone")?.value || "";
-      const mgrFilter = document.getElementById("filter-manager")?.value || "";
-      const supFilter = document.getElementById("filter-supervisor")?.value || "";
-      const flagFilter = document.getElementById("filter-flag")?.value || "";
+      const statusFilter = msVals("filter-status");
+      const zoneFilter = msVals("filter-zone");
+      const mgrFilter = msVals("filter-manager");
+      const supFilter = msVals("filter-supervisor");
+      const flagFilter = msVals("filter-flag");
 
       let cTotal = 0;
       let cWorking = 0;
@@ -2148,16 +2299,18 @@
         else if (stObj.key === "break") cBreak += 1;
         else if (stObj.key === "issue") cIssue += 1;
 
-        if (statusFilter && stObj.key !== statusFilter) return;
-        if (zoneFilter && rZone !== zoneFilter) return;
-        if (mgrFilter && mgrName !== mgrFilter) return;
-        if (supFilter && supName !== supFilter) return;
-        if (flagFilter === "short" && !mtx.shortShift) return;
-        if (flagFilter === "longbreak" && !mtx.longBreak) return;
-        if (flagFilter === "wallethigh" && mtx.walletLevel !== "red") return;
-        if (flagFilter === "walletamber" && mtx.walletLevel !== "amber") return;
-        if (flagFilter === "walletneg" && mtx.walletLevel !== "neg") return;
-        if (flagFilter === "hasorder" && !String(row[26] || "").trim()) return;
+        if (statusFilter.length && !statusFilter.includes(stObj.key)) return;
+        if (zoneFilter.length && !zoneFilter.includes(rZone)) return;
+        if (mgrFilter.length && !mgrFilter.includes(mgrName)) return;
+        if (supFilter.length && !supFilter.includes(supName)) return;
+        if (flagFilter.length) {
+          const hasOrder = !!String(row[26] || "").trim();
+          const hit = flagFilter.some((f) =>
+            (f === "short" && mtx.shortShift) || (f === "longbreak" && mtx.longBreak) ||
+            (f === "wallethigh" && mtx.walletLevel === "red") || (f === "walletamber" && mtx.walletLevel === "amber") ||
+            (f === "walletneg" && mtx.walletLevel === "neg") || (f === "hasorder" && hasOrder));
+          if (!hit) return;
+        }
 
         if (q) {
           const hay = `${rId} ${rName} ${rPhone} ${rZone} ${supName} ${mgrName}`.toLowerCase();
@@ -2417,21 +2570,13 @@
       });
 
       const allItems = Object.values(statsMap).sort((a, b) => b.total - a.total);
-      const svSup = document.getElementById("sv-filter-sup");
-      const fillSv = (el, label, values) => {
-        if (!el) return;
-        const prev = el.value;
-        const opts = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
-        el.innerHTML = `<option value="">${label}</option>` + opts.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
-        el.value = opts.includes(prev) ? prev : "";
-      };
       const svMgrEl = document.getElementById("sv-filter-mgr");
-      fillSv(svSup, "كل المشرفين", allItems.map((i) => i.supName));
-      fillSv(svMgrEl, "كل مديري المناطق", allItems.map((i) => i.mgrName).filter((m) => m !== "--"));
+      msSetOptions("sv-filter-sup", allItems.map((i) => i.supName).filter(Boolean));
+      msSetOptions("sv-filter-mgr", allItems.map((i) => i.mgrName).filter((m) => m && m !== "--"));
       if (svMgrEl) svMgrEl.classList.toggle("hidden", (state.currentUser?.role || "") === "Area_Manager");
-      const supPick = svSup ? svSup.value : "";
-      const mgrPick = svMgrEl ? svMgrEl.value : "";
-      const list = allItems.filter((i) => (!supPick || i.supName === supPick) && (!mgrPick || i.mgrName === mgrPick));
+      const supPick = msVals("sv-filter-sup");
+      const mgrPick = msVals("sv-filter-mgr");
+      const list = allItems.filter((i) => (!supPick.length || supPick.includes(i.supName)) && (!mgrPick.length || mgrPick.includes(i.mgrName)));
       if (countEl) countEl.textContent = `${list.length} مشرف`;
 
       if (!list.length) {
@@ -2848,21 +2993,21 @@
       });
 
       document.getElementById("reset-filters-btn")?.addEventListener("click", () => {
-        ["filter-search", "filter-status", "filter-zone", "filter-manager", "filter-supervisor", "filter-flag"].forEach((id) => {
-          const el = document.getElementById(id);
-          if (el) el.value = "";
-        });
+        const sEl = document.getElementById("filter-search");
+        if (sEl) sEl.value = "";
+        ["filter-status", "filter-zone", "filter-manager", "filter-supervisor", "filter-flag"].forEach((id) => msClear(id));
         applyFiltersAndRender();
       });
 
       document.getElementById("export-csv-btn")?.addEventListener("click", exportFilteredCsv);
 
-      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle", "hc-filter-missing", "hc-filter-assign"].forEach((id) => {
+      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle", "hc-filter-missing", "hc-filter-assign", "hc-filter-expiry", "hc-exp-from", "hc-exp-to"].forEach((id) => {
         const handler = () => { state.headcount.limit = 200; state.hcSelected.clear(); renderHeadcount(); };
         document.getElementById(id)?.addEventListener("input", handler);
         document.getElementById(id)?.addEventListener("change", handler);
       });
       document.getElementById("hc-refresh-btn")?.addEventListener("click", () => loadHeadcount(true));
+      initMultiSelects();
       setInterval(renderSheetSync, 15000);
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden && state.isAuthenticated && !state.isDemoMode && Date.now() - (state.lastLiveFetchAt || 0) > 45000) syncLiveData(true);
