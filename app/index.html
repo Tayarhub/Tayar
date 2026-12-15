@@ -249,6 +249,10 @@
             <span id="last-sync-time" class="ltr-num font-bold">--:--:--</span>
           </div>
           <div class="flex items-center justify-between">
+            <span class="t-sub font-semibold">آخر تحديث للشيت</span>
+            <span id="sheet-sync-time" class="ltr-num font-bold">--</span>
+          </div>
+          <div class="flex items-center justify-between">
             <span class="t-sub font-semibold">التحديث التلقائي</span>
             <span class="font-bold text-emerald-600 dark:text-emerald-400">كل 60 ثانية</span>
           </div>
@@ -295,8 +299,9 @@
         </div>
       </div>
 
+      <div id="stale-banner" class="hidden rounded-xl px-3 py-2 text-xs font-bold bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/30"></div>
       <!-- KPI Summary (compact) - اللايف بس -->
-      <section id="kpi-strip" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-[repeat(13,minmax(0,1fr))] gap-1.5">
+      <section id="kpi-strip" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-[repeat(15,minmax(0,1fr))] gap-1.5">
         <div class="t-card rounded-xl px-2.5 py-1.5 ">
           <div class="text-[10px] font-bold leading-tight t-sub">إجمالي المناديب</div>
           <div id="kpi-total" class="ltr-num text-base font-black leading-tight ">0</div>
@@ -342,6 +347,16 @@
           <div class="text-[10px] font-bold leading-tight text-sky-600 dark:text-sky-400">معاهم أوردر</div>
           <div id="kpi-orders" class="ltr-num text-base font-black leading-tight text-sky-600 dark:text-sky-400">0</div>
         </div>
+        <div class="t-card rounded-xl px-2.5 py-1.5">
+          <div id="kpi-co-orders-label" class="text-[10px] font-bold t-sub leading-tight">أوردرات الشركة</div>
+          <div id="kpi-co-orders" class="ltr-num text-base font-black leading-tight">0</div>
+          <div id="kpi-co-orders-note" class="text-[9px] t-sub leading-tight"></div>
+        </div>
+        <div class="t-card rounded-xl px-2.5 py-1.5">
+          <div id="kpi-co-utr-label" class="text-[10px] font-bold t-sub leading-tight">UTR الشركة</div>
+          <div id="kpi-co-utr" class="ltr-num text-base font-black leading-tight">0</div>
+          <div id="kpi-co-utr-note" class="text-[9px] t-sub leading-tight"></div>
+        </div>
         <div class="t-card rounded-xl px-2.5 py-1.5 col-span-2">
           <div class="text-[10px] font-bold leading-tight t-sub">ساعات: مجدول / فعلي</div>
           <div id="kpi-hours" class="ltr-num text-base font-black leading-tight ">0</div>
@@ -365,6 +380,9 @@
               <option value="late">متأخر (Late)</option>
               <option value="break">راحة (Break)</option>
               <option value="issue">مشكلة / تنبيه</option>
+              <option value="starting">بداية الشفت (Starting)</option>
+              <option value="ending">نهاية الشفت (Ending)</option>
+              <option value="temp">متوقف مؤقتاً (Temp not working)</option>
               <option value="other">أخرى</option>
             </select>
 
@@ -406,7 +424,7 @@
 
         <!-- Summary (zone / supervisor / manager) -->
         <details class="t-card rounded-2xl p-4">
-          <summary class="cursor-pointer text-xs font-black">📊 ملخص الساعات والأرقام (زون / مشرف / مدير منطقة)</summary>
+          <summary class="cursor-pointer text-xs font-black">📊 ملخص الساعات والأرقام (زون / مشرف / مدير منطقة) <span class="t-sub font-semibold">• حسب الفلاتر الحالية</span></summary>
           <div id="summary-tables" class="space-y-5 mt-4"></div>
         </details>
 
@@ -443,7 +461,11 @@
             <h2 class="text-base font-black">ملخص أداء المشرفين والفرق</h2>
             <p class="text-xs t-sub">توزيع حالات المناديب حسب كل مشرف ومدير المنطقة التابع له</p>
           </div>
-          <span id="sup-cards-count" class="ltr-num text-xs font-extrabold px-3 py-1 rounded-xl t-panel">0 مشرف</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="sv-filter-sup" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل المشرفين</option></select>
+            <select id="sv-filter-mgr" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none"><option value="">كل مديري المناطق</option></select>
+            <span id="sup-cards-count" class="ltr-num text-xs font-extrabold px-3 py-1 rounded-xl t-panel">0 مشرف</span>
+          </div>
         </div>
 
         <div id="supervisors-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -521,15 +543,16 @@
           </div>
         </div>
 
-        <section class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <section class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold t-sub leading-tight">المعروض</div><div id="hc-kpi-shown" class="ltr-num text-base font-black leading-tight">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 leading-tight">عقد مفتوح</div><div id="hc-kpi-open" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-rose-600 dark:text-rose-400 leading-tight">عقد مقفول</div><div id="hc-kpi-closed" class="ltr-num text-base font-black leading-tight text-rose-600 dark:text-rose-400">0</div></div>
           <div class="t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">مفقود</div><div id="hc-kpi-missing" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div></div>
+          <div id="hc-kpi-unassigned-wrap" class="hidden t-card rounded-xl px-2.5 py-1"><div class="text-[10px] font-bold text-rose-600 dark:text-rose-400 leading-tight">ناقص التسكين</div><div id="hc-kpi-unassigned" class="ltr-num text-base font-black leading-tight text-rose-600 dark:text-rose-400">0</div></div>
         </section>
 
         <div class="t-card rounded-2xl p-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2">
             <input id="hc-search" type="text" placeholder="بحث بكود الطيار أو الاسم..." class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
             <select id="hc-filter-state" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
               <option value="open" selected>عقد مفتوح</option>
@@ -545,6 +568,11 @@
               <option value="no">غير المفقودين</option>
               <option value="yes">المفقودين فقط</option>
             </select>
+            <select id="hc-filter-assign" class="hidden px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
+              <option value="">كل التسكين</option>
+              <option value="incomplete">ناقص التسكين (مشرف / مدير / زون)</option>
+              <option value="complete">مسكن بالكامل</option>
+            </select>
           </div>
         </div>
 
@@ -553,11 +581,18 @@
           <div id="hc-summary-tables" class="space-y-4 mt-3"></div>
         </details>
 
+        <div id="hc-bulk-bar" class="hidden t-card rounded-2xl px-3 py-2 flex items-center gap-2 flex-wrap text-xs">
+          <span class="font-black">المحدد: <span id="hc-bulk-count" class="ltr-num">0</span> طيار</span>
+          <button id="hc-bulk-assign" type="button" class="px-3 py-1.5 rounded-xl btn-brand font-extrabold cursor-pointer">تسكين المحدد</button>
+          <button id="hc-bulk-clear" type="button" class="px-3 py-1.5 rounded-xl t-panel font-bold cursor-pointer">إلغاء التحديد</button>
+        </div>
+
         <div class="t-card rounded-2xl overflow-hidden">
           <div class="overflow-x-auto custom-scroll">
             <table class="w-full min-w-[950px] text-right border-collapse">
               <thead>
                 <tr class="t-panel border-b t-border text-[11px] font-black t-sub">
+                  <th id="hc-th-select" class="hidden py-2 px-2.5 w-8"><input id="hc-select-all" type="checkbox" class="cursor-pointer" title="تحديد الكل" /></th>
                   <th class="py-2 px-2.5 whitespace-nowrap">الطيار / المشرف</th>
                   <th class="py-2 px-2.5 whitespace-nowrap">التليفون</th>
                   <th class="py-2 px-2.5 whitespace-nowrap">رقم البطاقة</th>
@@ -609,6 +644,34 @@
   <!-- ===================================================================== -->
   <!-- 3. RIDER INSPECTOR & FOLLOWUP MODAL                                  -->
   <!-- ===================================================================== -->
+  <div id="assign-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="t-card rounded-2xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black">تسكين الطيارين</h3>
+        <button id="assign-close" type="button" class="w-8 h-8 rounded-xl t-panel cursor-pointer">✕</button>
+      </div>
+      <div id="assign-riders" class="text-[11px] t-sub leading-relaxed max-h-24 overflow-auto"></div>
+      <div>
+        <label class="block text-[11px] font-bold t-sub mb-1">المشرف *</label>
+        <select id="assign-sup" class="w-full px-3 py-2 rounded-xl t-panel text-xs font-bold focus:outline-none"></select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold t-sub mb-1">مدير المنطقة *</label>
+        <select id="assign-mgr" class="w-full px-3 py-2 rounded-xl t-panel text-xs font-bold focus:outline-none"></select>
+      </div>
+      <div>
+        <label class="block text-[11px] font-bold t-sub mb-1">الزون *</label>
+        <select id="assign-zone" class="w-full px-3 py-2 rounded-xl t-panel text-xs font-bold focus:outline-none"></select>
+      </div>
+      <div id="assign-err" class="hidden text-xs font-bold text-rose-600 dark:text-rose-400"></div>
+      <div class="flex gap-2">
+        <button id="assign-save" type="button" class="flex-1 py-2 rounded-xl btn-brand text-xs font-extrabold cursor-pointer">حفظ التسكين</button>
+        <button id="assign-cancel" type="button" class="px-4 py-2 rounded-xl t-panel text-xs font-bold cursor-pointer">إلغاء</button>
+      </div>
+      <div class="text-[10px] t-sub">بيتكتب في تاب Data Maping، وبينعكس على اللايف والأداء واختيار الشفتات والصلاحيات.</div>
+    </div>
+  </div>
+
   <div id="inspector-modal" class="hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="w-full max-w-lg t-card rounded-3xl p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto custom-scroll">
       <div class="flex items-start justify-between gap-3">
@@ -777,6 +840,9 @@
       inspectedRiderId: null,
       headcount: { rows: [], loadedAt: 0, loading: false, error: "", limit: 200 },
       company: null,
+      assignOptions: null,
+      hcSelected: new Set(),
+      assignIds: [],
       shiftSel: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", limit: 200 },
       syncTimer: null,
       webAppUrl: resolvedWebAppUrl,
@@ -1071,12 +1137,12 @@
       const role = state.currentUser?.role || "";
       const assignOf = (row) => state.assignments[String(row[0] || "").trim()] || {};
       const parts = [];
-      parts.push(summaryTableHtml("حسب الزون", aggregateRiderRows(state.rows, (r) => String(r[4] || "").trim() || "بدون زون")));
+      parts.push(summaryTableHtml("حسب الزون", aggregateRiderRows(state.filteredRows || state.rows, (r) => String(r[4] || "").trim() || "بدون زون")));
       if (role !== "Supervisor") {
-        parts.push(summaryTableHtml("حسب المشرف", aggregateRiderRows(state.rows, (r) => assignOf(r).supName || "غير مسكن")));
+        parts.push(summaryTableHtml("حسب المشرف", aggregateRiderRows(state.filteredRows || state.rows, (r) => assignOf(r).supName || "غير مسكن")));
       }
       if (role === "Admin" || role === "Monitoring_Supervisor") {
-        parts.push(summaryTableHtml("حسب مدير المنطقة", aggregateRiderRows(state.rows, (r) => assignOf(r).mgrName || "--")));
+        parts.push(summaryTableHtml("حسب مدير المنطقة", aggregateRiderRows(state.filteredRows || state.rows, (r) => assignOf(r).mgrName || "--")));
       }
       host.innerHTML = parts.join("") || `<div class="text-xs t-sub font-bold">لا توجد بيانات</div>`;
     }
@@ -1087,6 +1153,7 @@
         { id: "788099", name: "Said Ragab Said Youssef", nid: "29901011234567", phone: "+201158883850", zone: "Tagammoa", supName: "ابو عمار", mgrName: "Golden_Elbahrawy", vehicle: "Bike", startingPoints: "Tagamoa 1 sp", endDate: "2027-03-01", contractState: HC_OPEN, riderStatus: "نشط" },
         { id: "1346321", name: "Mohammed Ahmed Mohamed", nid: "30001011234567", phone: "+201112931301", zone: "Heliopolis", supName: "امجد رضا", mgrName: "F16", vehicle: "Bicycle", startingPoints: "Heliopolis nesting sp", endDate: "2027-01-15", contractState: HC_OPEN, riderStatus: "نشط" },
         { id: "1382240", name: "Rabea Naser Abdelbaset", nid: "29801011234567", phone: "+201110486833", zone: "Tagammoa", supName: "ابو عمار", mgrName: "Golden_Elbahrawy", vehicle: "E-Bike", startingPoints: "Hybrid fleet tagmmoa auc, Tagamoa 1 sp", endDate: "2026-12-31", contractState: HC_CLOSED, riderStatus: "موقوف" },
+        { id: "2001001", name: "New Rider Without Team _COURIER FOR DELIVERY", nid: "30201011234567", phone: "+201000000001", zone: "", supName: "", mgrName: "", vehicle: "Bike", startingPoints: "Nasr city sp", endDate: "2027-12-11", contractState: HC_OPEN, riderStatus: "" },
         { id: "1563857", name: "Mohamed Ahmed Abdulfattah", nid: "30101011234567", phone: "+201096487160", zone: "Tagammoa", supName: "محمد شطه", mgrName: "Tayar_shata", vehicle: "Bike", startingPoints: "Tagammoa 1 sp", endDate: "2027-06-30", contractState: HC_OPEN, riderStatus: "نشط" },
       ];
       const role = state.currentUser?.role;
@@ -1100,7 +1167,15 @@
       const hc = state.headcount;
       if (hc.loading) return;
       if (state.isDemoMode) {
-        if (!hc.rows.length) { hc.rows = demoHeadcountRows(); hc.loadedAt = Date.now(); }
+        if (!hc.rows.length) {
+          hc.rows = demoHeadcountRows();
+          hc.loadedAt = Date.now();
+          state.assignOptions = {
+            supervisors: [{ name: "ابو عمار", manager: "Golden_Elbahrawy", zone: "Tagammoa" }, { name: "محمد شطه", manager: "Tayar_shata", zone: "Tagammoa" }, { name: "امجد رضا", manager: "F16", zone: "Heliopolis" }],
+            managers: ["Golden_Elbahrawy", "Tayar_shata", "F16"],
+            zones: ["Heliopolis", "Tagammoa"],
+          };
+        }
         renderHeadcount();
         return;
       }
@@ -1124,6 +1199,7 @@
           throw new Error("الباك إند قديم: الصق Code.gs الجديد واعمل New version من Manage deployments");
         }
         hc.rows = Array.isArray(data.rows) ? data.rows : [];
+        state.assignOptions = data.assignOptions || null;
         hc.loadedAt = Date.now();
       } catch (err) {
         hc.error = err.message || String(err);
@@ -1134,6 +1210,8 @@
       }
     }
 
+    function hcIncomplete(r) { return !r.supName || !r.mgrName || !r.zone; }
+
     function hcFilteredRows(ignoreState) {
       const val = (id) => document.getElementById(id)?.value || "";
       const q = val("hc-search").trim().toLowerCase();
@@ -1143,9 +1221,12 @@
       const mgrF = val("hc-filter-manager");
       const vehF = val("hc-filter-vehicle");
       const missF = val("hc-filter-missing");
+      const assignF = val("hc-filter-assign");
       return state.headcount.rows.filter((r) => {
         if (missF === "no" && r.missing) return false;
         if (missF === "yes" && !r.missing) return false;
+        if (assignF === "incomplete" && !hcIncomplete(r)) return false;
+        if (assignF === "complete" && hcIncomplete(r)) return false;
         if (stF === "open" && r.contractState !== HC_OPEN) return false;
         if (stF === "closed" && r.contractState !== HC_CLOSED) return false;
         if (zoneF && (r.zone || "") !== zoneF) return false;
@@ -1219,8 +1300,12 @@
       const tbody = document.getElementById("hc-tbody");
       if (!tbody) return;
       const role = state.currentUser?.role || "";
-      const canMark = role !== "Monitoring_Supervisor";
-      const colSpan = 9;
+      const canMark = role === "Admin";
+      const canAssign = role === "Admin";
+      const colSpan = canAssign ? 10 : 9;
+      ["hc-filter-missing", "hc-filter-assign"].forEach((id) => document.getElementById(id)?.classList.toggle("hidden", !canAssign));
+      document.getElementById("hc-th-select")?.classList.toggle("hidden", !canAssign);
+      document.getElementById("hc-kpi-unassigned-wrap")?.classList.toggle("hidden", !canAssign);
 
       const loadedEl = document.getElementById("hc-loaded-at");
       if (loadedEl) loadedEl.textContent = hc.loadedAt ? "آخر تحميل: " + new Date(hc.loadedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -1232,6 +1317,9 @@
       const openCount = noState.filter((r) => r.contractState === HC_OPEN).length;
       const closedCount = noState.filter((r) => r.contractState === HC_CLOSED).length;
       const missingCount = noState.filter((r) => r.missing).length;
+      const unassignedCount = noState.filter((r) => r.contractState === HC_OPEN && hcIncomplete(r)).length;
+      const unEl = document.getElementById("hc-kpi-unassigned");
+      if (unEl) unEl.textContent = unassignedCount;
 
       document.getElementById("hc-kpi-shown").textContent = shown.length;
       document.getElementById("hc-kpi-open").textContent = openCount;
@@ -1271,11 +1359,20 @@
         const missBadge = r.missing
           ? `<div><span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30" title="${escHtml(`علّمه: ${r.missingBy || "--"} • ${r.missingAt || ""}`)}">مفقود</span></div>`
           : "";
-        const action = canMark
+        const incomplete = hcIncomplete(r);
+        const assignBtn = canAssign
+          ? `<button type="button" data-hc-assign="${escHtml(r.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer hover:opacity-85 transition ${incomplete ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30" : "t-panel"}">${incomplete ? "تسكين" : "تعديل التسكين"}</button>`
+          : "";
+        const markBtn = canMark
           ? `<button type="button" data-hc-mark="${escHtml(r.id)}" data-flag="${r.missing ? 0 : 1}" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold whitespace-nowrap cursor-pointer hover:opacity-85 transition ${r.missing ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" : "t-panel"}">${r.missing ? "إلغاء المفقود" : "تعليم مفقود"}</button>`
+          : "";
+        const action = `<div class="flex items-center gap-1">${assignBtn}${markBtn}</div>`;
+        const selCell = canAssign
+          ? `<td class="py-1.5 px-2.5"><input type="checkbox" data-hc-sel="${escHtml(r.id)}" class="cursor-pointer" ${state.hcSelected.has(String(r.id)) ? "checked" : ""} /></td>`
           : "";
         return `
           <tr class="hover:bg-zinc-500/5 transition align-top ${r.missing ? "bg-amber-500/5" : ""}">
+            ${selCell}
             <td class="py-1.5 px-2.5 leading-tight">
               <div class="whitespace-nowrap"><span class="font-extrabold" title="${escHtml(r.name)}">${escHtml(displayName(r.name)) || "--"}</span> <span class="ltr-num text-[11px] t-sub font-bold">#${escHtml(r.id)}</span></div>
               <div class="text-[11px] t-sub flex items-center flex-wrap gap-x-3 gap-y-0.5">
@@ -1294,12 +1391,107 @@
           </tr>`;
       }).join("");
 
+      state.hcVisible = visible.map((r) => String(r.id));
+      const bulkBar = document.getElementById("hc-bulk-bar");
+      if (bulkBar) {
+        bulkBar.classList.toggle("hidden", !(canAssign && state.hcSelected.size > 0));
+        const bc = document.getElementById("hc-bulk-count");
+        if (bc) bc.textContent = state.hcSelected.size;
+      }
+      const selAll = document.getElementById("hc-select-all");
+      if (selAll) selAll.checked = visible.length > 0 && visible.every((r) => state.hcSelected.has(String(r.id)));
+
       if (shown.length > visible.length) {
         tbody.innerHTML += `<tr><td colspan="${colSpan}" class="py-4 text-center"><button id="hc-more-btn" type="button" class="px-4 py-2 rounded-xl t-panel text-xs font-extrabold cursor-pointer">عرض المزيد (${visible.length} من ${shown.length})</button></td></tr>`;
         document.getElementById("hc-more-btn")?.addEventListener("click", () => {
           hc.limit += 200;
           renderHeadcount();
         });
+      }
+    }
+
+    function openAssignModal(ids) {
+      const opts = state.assignOptions;
+      if (!opts) { showToast("بيانات التسكين مش جاهزة. اضغط تحديث في الهيدكاونت", "error"); return; }
+      const rows = state.headcount.rows.filter((r) => ids.includes(String(r.id)));
+      if (!rows.length) return;
+      state.assignIds = rows.map((r) => String(r.id));
+      const supSel = document.getElementById("assign-sup");
+      const mgrSel = document.getElementById("assign-mgr");
+      const zoneSel = document.getElementById("assign-zone");
+      const mk = (label, list) => `<option value="">${label}</option>` + list.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+      supSel.innerHTML = mk("اختر المشرف...", opts.supervisors.map((x) => x.name));
+      mgrSel.innerHTML = mk("اختر مدير المنطقة...", opts.managers);
+      zoneSel.innerHTML = mk("اختر الزون...", opts.zones);
+      supSel.dataset.auto = "0"; mgrSel.dataset.auto = "1"; zoneSel.dataset.auto = "1";
+      if (rows.length === 1) {
+        const r = rows[0];
+        if (r.supName) supSel.value = r.supName;
+        if (r.mgrName) mgrSel.value = r.mgrName;
+        if (r.zone) zoneSel.value = r.zone;
+        if (supSel.value) { mgrSel.dataset.auto = mgrSel.value ? "0" : "1"; zoneSel.dataset.auto = zoneSel.value ? "0" : "1"; }
+      }
+      const names = rows.slice(0, 8).map((r) => `${displayName(r.name)} (#${r.id})`).join("، ");
+      document.getElementById("assign-riders").textContent = `${rows.length} طيار: ${names}${rows.length > 8 ? " ..." : ""}`;
+      document.getElementById("assign-err").classList.add("hidden");
+      document.getElementById("assign-modal").classList.remove("hidden");
+    }
+
+    function closeAssignModal() { document.getElementById("assign-modal")?.classList.add("hidden"); }
+
+    function onAssignSupChange() {
+      const opts = state.assignOptions;
+      const supSel = document.getElementById("assign-sup");
+      const mgrSel = document.getElementById("assign-mgr");
+      const zoneSel = document.getElementById("assign-zone");
+      const sup = opts && opts.supervisors.find((x) => x.name === supSel.value);
+      if (!sup) return;
+      if (sup.manager && mgrSel.dataset.auto !== "0") { mgrSel.value = sup.manager; mgrSel.dataset.auto = "1"; }
+      if (sup.zone && zoneSel.dataset.auto !== "0") { zoneSel.value = sup.zone; zoneSel.dataset.auto = "1"; }
+    }
+
+    async function saveAssign() {
+      const sup = document.getElementById("assign-sup").value;
+      const mgr = document.getElementById("assign-mgr").value;
+      const zone = document.getElementById("assign-zone").value;
+      const errEl = document.getElementById("assign-err");
+      const btn = document.getElementById("assign-save");
+      if (!sup || !mgr || !zone) {
+        errEl.textContent = "لازم تختار المشرف ومدير المنطقة والزون";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      const ids = state.assignIds.slice();
+      btn.disabled = true;
+      errEl.classList.add("hidden");
+      try {
+        let msg = `تم تسكين ${ids.length} طيار`;
+        if (state.isDemoMode) {
+          state.headcount.rows.forEach((r) => { if (ids.includes(String(r.id))) { r.supName = sup; r.mgrName = mgr; r.zone = zone; } });
+        } else {
+          const data = await callAppsScriptJsonp(state.webAppUrl, {
+            action: "assign_riders",
+            user: state.authCreds.user,
+            pin: state.authCreds.pin,
+            riderIds: ids.join(","),
+            supervisor: sup,
+            manager: mgr,
+            zone: zone,
+          });
+          if (!data || data.status !== "ok") throw new Error((data && data.message) || "تعذر الحفظ");
+          msg = `تم تسكين ${data.updated + data.added} طيار` + (data.added ? ` (جديد في Data Maping: ${data.added})` : "") + (data.skipped && data.skipped.length ? ` • تخطّي ${data.skipped.length}` : "");
+        }
+        closeAssignModal();
+        state.hcSelected.clear();
+        state.shiftSel = newShiftSelState();
+        renderHeadcount();
+        showToast(msg, "success");
+        if (!state.isDemoMode) { loadHeadcount(true); syncLiveData(true); }
+      } catch (err) {
+        errEl.textContent = err.message || String(err);
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -1696,6 +1888,9 @@
       if (r.includes("accident") || r.includes("issue") || s.includes("issue") || s.includes("error")) {
         return { key: "issue", label: rawStatus || "مشكلة", badgeClass: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30" };
       }
+      if (s.includes("temp")) {
+        return { key: "temp", label: "Temp not working • مؤقت", badgeClass: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30" };
+      }
       if (s.includes("late")) {
         return { key: "late", label: rawStatus || "late", badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30" };
       }
@@ -1704,6 +1899,12 @@
       }
       if (s.includes("work")) {
         return { key: "working", label: rawStatus || "working", badgeClass: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" };
+      }
+      if (/\bstart(ing|ed)?\b/.test(s)) {
+        return { key: "starting", label: "Starting • بداية", badgeClass: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30" };
+      }
+      if (/\bend(ing|ed)?\b/.test(s)) {
+        return { key: "ending", label: "Ending • نهاية", badgeClass: "bg-violet-500/15 text-violet-600 dark:text-violet-400 border border-violet-500/30" };
       }
       return { key: "other", label: rawStatus || "--", badgeClass: "t-panel t-sub" };
     }
@@ -1772,6 +1973,27 @@
       });
     }
 
+    function renderSheetSync() {
+      const el = document.getElementById("sheet-sync-time");
+      const banner = document.getElementById("stale-banner");
+      if (!el) return;
+      if (state.isDemoMode || state.liveAgeSec === null || state.liveAgeSec === undefined || !state.liveSyncedAt) {
+        el.textContent = "--"; el.className = "ltr-num font-bold";
+        if (banner) banner.classList.add("hidden");
+        return;
+      }
+      const age = state.liveAgeSec + Math.round((Date.now() - state.liveAgeAt) / 1000);
+      const mins = Math.floor(age / 60);
+      const hhmm = String(state.liveSyncedAt).slice(11, 16);
+      const stale = age > 300;
+      el.textContent = `${hhmm} (${mins < 1 ? "الآن" : "من " + mins + " د"})`;
+      el.className = "ltr-num font-bold " + (stale ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400");
+      if (banner) {
+        banner.classList.toggle("hidden", !stale);
+        banner.textContent = `⚠️ بيانات اللايف قديمة: آخر تحديث للشيت من ${mins} دقيقة (${hhmm}). اتأكد إن سكريبت Tampermonkey شغال وإن صفحة الروستر مفتوحة.`;
+      }
+    }
+
     function ingestAuthorizedPayload(data) {
       state.isAuthenticated = true;
       state.currentUser = data.currentUser || { name: "مستخدم", role: "Supervisor" };
@@ -1780,6 +2002,10 @@
       state.followups = data.followups || {};
       state.rows = Array.isArray(data.rows) ? data.rows : [];
       state.company = data.company || null;
+      state.liveSyncedAt = data.liveSyncedAt || "";
+      state.liveAgeSec = typeof data.liveAgeSec === "number" ? data.liveAgeSec : null;
+      state.liveAgeAt = Date.now();
+      renderSheetSync();
 
       const role = state.currentUser.role;
       const badge = document.getElementById("role-badge");
@@ -1971,6 +2197,37 @@
       document.getElementById("kpi-long-break").textContent = cLongBreak;
       document.getElementById("kpi-wallet-high").textContent = cWalletHigh;
       document.getElementById("kpi-orders").textContent = cOrders;
+      {
+        let dSum = 0, uSum = 0, uN = 0;
+        state.rows.forEach((r) => {
+          const dv = toNumber(r[13]); if (dv !== null) dSum += dv;
+          const uv = toNumber(r[12]); if (uv !== null) { uSum += uv; uN += 1; }
+        });
+        const co = state.company;
+        const fullRole = liveRole === "Admin" || liveRole === "Monitoring_Supervisor";
+        const coOrders = co ? toNumber(co["Orders Accepted"]) : null;
+        const coUtr = co ? toNumber(co["UTR"]) : null;
+        const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+        if (fullRole && coOrders !== null) {
+          setT("kpi-co-orders-label", "أوردرات الشركة");
+          setT("kpi-co-orders", coOrders.toLocaleString("en-US"));
+          const dec = toNumber(co["Orders Declined"]);
+          setT("kpi-co-orders-note", dec !== null ? `Companies_Live • ملغاة ${dec}` : "Companies_Live");
+        } else {
+          setT("kpi-co-orders-label", fullRole ? "أوردرات المناديب" : "أوردرات فريقك");
+          setT("kpi-co-orders", dSum.toLocaleString("en-US"));
+          setT("kpi-co-orders-note", "مجموع أوردرات الطيارين");
+        }
+        if (fullRole && coUtr !== null) {
+          setT("kpi-co-utr-label", "UTR الشركة");
+          setT("kpi-co-utr", coUtr);
+          setT("kpi-co-utr-note", "Companies_Live");
+        } else {
+          setT("kpi-co-utr-label", fullRole ? "UTR (متوسط)" : "UTR فريقك");
+          setT("kpi-co-utr", uN ? (uSum / uN).toFixed(2) : "0");
+          setT("kpi-co-utr-note", "متوسط المناديب");
+        }
+      }
       document.getElementById("kpi-hours").textContent = `${fmtHM(hSched)} / ${fmtHM(hWorked)}`;
 
       document.getElementById("nav-count-live").textContent = matched.length;
@@ -2106,7 +2363,7 @@
             </td>
             <td class="py-1.5 px-2.5">${orderCellHtml(row)}</td>
             <td class="py-1.5 px-2.5 font-semibold whitespace-nowrap">${rZone}</td>
-            <td class="py-1.5 px-2.5 ltr-num font-bold whitespace-nowrap">${rUtr}</td>
+            <td class="py-1.5 px-2.5 ltr-num font-bold whitespace-nowrap leading-tight">${rUtr}<div class="text-[10px] t-sub font-semibold">📦 ${escHtml(String(row[13] === undefined || row[13] === "" ? "--" : row[13]))} أوردر</div></td>
             <td class="py-1.5 px-2.5 ltr-num whitespace-nowrap">${rShiftStart} → ${rShiftEnd}</td>
             <td class="py-1.5 px-2.5 whitespace-nowrap">${shiftCell}</td>
             <td class="py-1.5 px-2.5 whitespace-nowrap">${breakCell}</td>
@@ -2159,7 +2416,22 @@
         else if (st.key === "issue") statsMap[supName].issue += 1;
       });
 
-      const list = Object.values(statsMap).sort((a, b) => b.total - a.total);
+      const allItems = Object.values(statsMap).sort((a, b) => b.total - a.total);
+      const svSup = document.getElementById("sv-filter-sup");
+      const fillSv = (el, label, values) => {
+        if (!el) return;
+        const prev = el.value;
+        const opts = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
+        el.innerHTML = `<option value="">${label}</option>` + opts.map((v) => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+        el.value = opts.includes(prev) ? prev : "";
+      };
+      const svMgrEl = document.getElementById("sv-filter-mgr");
+      fillSv(svSup, "كل المشرفين", allItems.map((i) => i.supName));
+      fillSv(svMgrEl, "كل مديري المناطق", allItems.map((i) => i.mgrName).filter((m) => m !== "--"));
+      if (svMgrEl) svMgrEl.classList.toggle("hidden", (state.currentUser?.role || "") === "Area_Manager");
+      const supPick = svSup ? svSup.value : "";
+      const mgrPick = svMgrEl ? svMgrEl.value : "";
+      const list = allItems.filter((i) => (!supPick || i.supName === supPick) && (!mgrPick || i.mgrName === mgrPick));
       if (countEl) countEl.textContent = `${list.length} مشرف`;
 
       if (!list.length) {
@@ -2574,16 +2846,39 @@
 
       document.getElementById("export-csv-btn")?.addEventListener("click", exportFilteredCsv);
 
-      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle", "hc-filter-missing"].forEach((id) => {
-        const handler = () => { state.headcount.limit = 200; renderHeadcount(); };
+      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle", "hc-filter-missing", "hc-filter-assign"].forEach((id) => {
+        const handler = () => { state.headcount.limit = 200; state.hcSelected.clear(); renderHeadcount(); };
         document.getElementById(id)?.addEventListener("input", handler);
         document.getElementById(id)?.addEventListener("change", handler);
       });
       document.getElementById("hc-refresh-btn")?.addEventListener("click", () => loadHeadcount(true));
+      setInterval(renderSheetSync, 15000);
+      ["sv-filter-sup", "sv-filter-mgr"].forEach((id) => document.getElementById(id)?.addEventListener("change", () => renderSupervisorsGrid()));
       document.getElementById("hc-tbody")?.addEventListener("click", (e) => {
         const b = e.target.closest("[data-hc-mark]");
-        if (b) hcMark(b.getAttribute("data-hc-mark"), b.getAttribute("data-flag") === "1");
+        if (b) { hcMark(b.getAttribute("data-hc-mark"), b.getAttribute("data-flag") === "1"); return; }
+        const a = e.target.closest("[data-hc-assign]");
+        if (a) openAssignModal([a.getAttribute("data-hc-assign")]);
       });
+      document.getElementById("hc-tbody")?.addEventListener("change", (e) => {
+        const c = e.target.closest("[data-hc-sel]");
+        if (!c) return;
+        const id = c.getAttribute("data-hc-sel");
+        if (c.checked) state.hcSelected.add(id); else state.hcSelected.delete(id);
+        renderHeadcount();
+      });
+      document.getElementById("hc-select-all")?.addEventListener("change", (e) => {
+        (state.hcVisible || []).forEach((id) => { if (e.target.checked) state.hcSelected.add(id); else state.hcSelected.delete(id); });
+        renderHeadcount();
+      });
+      document.getElementById("hc-bulk-assign")?.addEventListener("click", () => openAssignModal(Array.from(state.hcSelected)));
+      document.getElementById("hc-bulk-clear")?.addEventListener("click", () => { state.hcSelected.clear(); renderHeadcount(); });
+      document.getElementById("assign-close")?.addEventListener("click", closeAssignModal);
+      document.getElementById("assign-cancel")?.addEventListener("click", closeAssignModal);
+      document.getElementById("assign-save")?.addEventListener("click", saveAssign);
+      document.getElementById("assign-sup")?.addEventListener("change", onAssignSupChange);
+      document.getElementById("assign-mgr")?.addEventListener("change", (e) => { e.target.dataset.auto = "0"; });
+      document.getElementById("assign-zone")?.addEventListener("change", (e) => { e.target.dataset.auto = "0"; });
       ["ss-search", "ss-filter-selection", "ss-filter-day", "ss-filter-daymode", "ss-filter-minhours", "ss-filter-zone", "ss-filter-supervisor", "ss-filter-manager"].forEach((id) => {
         const handler = () => { state.shiftSel.limit = 200; renderShiftSelection(); };
         document.getElementById(id)?.addEventListener("input", handler);
