@@ -521,7 +521,11 @@
     S.loadingLive = true;
     return jsonp(S.url, { action: "sync", user: S.auth.user, pin: S.auth.pin, sheet: "Live_3PL" }).then(function (data) {
       if (data && data.status === "ok") { ingestLive(data); if (!silent) toast("تمت مزامنة اللايف"); }
-      else if (!silent) toast((data && data.message) || "تعذر التحديث");
+      else {
+        var msg = (data && data.message) || "";
+        if (/غير صحيحة|متوقف مؤقتاً/.test(msg)) { logout(); showLogin(msg); }
+        else if (!silent) toast(msg || "تعذر التحديث");
+      }
     }).catch(function (e) { if (!silent) toast(e.message || "خطأ أثناء المزامنة"); })
       .then(function () { S.loadingLive = false; });
   }
