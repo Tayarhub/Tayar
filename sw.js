@@ -1,7 +1,7 @@
 // tayar mobile - service worker
 // الشبكة أولاً لملفات التطبيق (عشان التحديثات توصل)، والكاش احتياطي لو مفيش نت.
 // طلبات Apps Script والخطوط (خارج الدومين) مش بنلمسها خالص.
-const CACHE = "tayar-mobile-v5";
+const CACHE = "tayar-mobile-v6";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {

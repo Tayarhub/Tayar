@@ -144,6 +144,11 @@
   .toast { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 70px); inset-inline: 16px; margin: auto; max-width: 420px; background: var(--brand); color: var(--brand-text); padding: 10px 14px; border-radius: 14px; font-weight: 800; font-size: 13px; text-align: center; z-index: 60; opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; }
   .toast.show { opacity: 1; transform: none; }
   .diag { margin-top: 10px; font-size: 12px; background: var(--panel); border-radius: 12px; padding: 10px; line-height: 1.9; word-break: break-word; }
+  .msb { margin-top: 2px; }
+  .msb-q { margin-bottom: 4px; padding: 8px 10px; font-size: 13px; }
+  .msb-list { max-height: 150px; overflow-y: auto; background: var(--panel); border-radius: 12px; padding: 4px; }
+  .msb-item { display: flex; align-items: center; gap: 8px; padding: 7px 8px; font-weight: 700; font-size: 13px; border-radius: 8px; }
+  .msb-item input { width: 18px; height: 18px; padding: 0; flex: 0 0 auto; }
   .empty { text-align: center; color: var(--sub); padding: 30px 10px; font-weight: 700; }
   .banner { background: rgba(244,63,94,.12); border: 1px solid rgba(244,63,94,.35); color: var(--bad); border-radius: 12px; padding: 8px 10px; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
   .gcard { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; }
@@ -269,9 +274,9 @@
   var S = {
     demo: false, auth: null, user: null, assignments: {}, followups: {}, rows: [], company: null, team: { managers: [], supervisors: [] },
     tab: "live", url: lsGet(KEYS.url) || DEFAULT_URL, timer: null, lastSync: "", loadingLive: false,
-    live: { q: "", status: "", zone: "", mgr: "", sup: "", flag: "", sort: "", limit: PAGE },
-    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: "", sup: "", mgr: "", vehicle: "", missing: "", assign: "", limit: PAGE },
-    ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", day: "", mode: "yes", minH: "", excluded: 0, zone: "", sup: "", mgr: "", limit: PAGE, open: {} },
+    live: { q: "", status: [], zone: [], mgr: [], sup: [], flag: [], sort: "", limit: PAGE },
+    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: [], sup: [], mgr: [], vehicle: [], missing: "", assign: "", exp: "", expFrom: "", expTo: "", limit: PAGE },
+    ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", dayPick: [], mode: "any", minH: "", excluded: 0, zone: [], sup: [], mgr: [], limit: PAGE, open: {} },
   };
 
   /* ===================== utils ===================== */
@@ -451,6 +456,43 @@
       return '<option value="' + esc(v) + '"' + (v === value ? " selected" : "") + ">" + esc(t) + "</option>";
     }).join("");
   }
+  function nact(v) { return Array.isArray(v) ? (v.length ? 1 : 0) : (v ? 1 : 0); }
+  function inList(list, v) { return !list.length || list.indexOf(v) !== -1; }
+  function msBlockHtml(id, label, options, selected) {
+    var opts = options.map(function (o) { return typeof o === "string" ? { v: o, t: o } : o; });
+    var sel = {}; (selected || []).forEach(function (v) { sel[v] = true; });
+    var search = opts.length > 8 ? '<input class="msb-q" type="search" placeholder="بحث..." />' : "";
+    return '<div class="msb" id="' + id + '"><label class="fl">' + esc(label) + ' <span class="sub" data-cnt>' + (selected && selected.length ? "(" + selected.length + ")" : "") + "</span></label>" + search +
+      '<div class="msb-list">' + (opts.length ? opts.map(function (o) {
+        return '<label class="msb-item" data-t="' + esc(String(o.t).toLowerCase()) + '"><input type="checkbox" value="' + esc(o.v) + '"' + (sel[o.v] ? " checked" : "") + "><span>" + esc(o.t) + "</span></label>";
+      }).join("") : '<div class="sub" style="padding:6px">لا توجد خيارات</div>') + "</div></div>";
+  }
+  function msBlockRead(id) {
+    var el = $(id); if (!el) return [];
+    return Array.prototype.map.call(el.querySelectorAll("input[type=checkbox]:checked"), function (c) { return c.value; });
+  }
+  function msBlockWire(root) {
+    Array.prototype.forEach.call(root.querySelectorAll(".msb"), function (b) {
+      var q = b.querySelector(".msb-q");
+      if (q) q.oninput = function () {
+        var t = q.value.trim().toLowerCase();
+        Array.prototype.forEach.call(b.querySelectorAll(".msb-item"), function (it) { it.style.display = !t || it.getAttribute("data-t").indexOf(t) !== -1 ? "" : "none"; });
+      };
+      b.addEventListener("change", function () {
+        var n = b.querySelectorAll("input[type=checkbox]:checked").length;
+        var c = b.querySelector("[data-cnt]"); if (c) c.textContent = n ? "(" + n + ")" : "";
+      });
+    });
+  }
+  function parseDayNum(str) {
+    var t = String(str || "").trim(), m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000;
+    m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (m) { var a = +m[1], b = +m[2], day = a > 12 ? a : b, mon = a > 12 ? b : a; return Date.UTC(+m[3], mon - 1, day) / 86400000; }
+    return null;
+  }
+  function todayDayNum() { var n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000; }
+  function contractDaysLeft(r) { var d = parseDayNum(r.endDate); return d === null ? null : d - todayDayNum(); }
   function uniqSorted(arr) { return Array.from(new Set(arr.filter(Boolean))).sort(function (a, b) { return String(a).localeCompare(String(b), "ar"); }); }
 
   /* ===================== login / session ===================== */
@@ -564,16 +606,17 @@
     var f = S.live, q = f.q.trim().toLowerCase();
     var out = items.filter(function (it) {
       var zone = String(it.row[4] || "").trim();
-      if (f.status && it.st.key !== f.status) return false;
-      if (f.zone && zone !== f.zone) return false;
-      if (f.mgr && (it.a.mgrName || "--") !== f.mgr) return false;
-      if (f.sup && (it.a.supName || "غير مسكن") !== f.sup) return false;
-      if (f.flag === "short" && !it.mt.shortShift) return false;
-      if (f.flag === "longbreak" && !it.mt.longBreak) return false;
-      if (f.flag === "wallethigh" && it.mt.level !== "red") return false;
-      if (f.flag === "walletamber" && it.mt.level !== "amber") return false;
-      if (f.flag === "walletneg" && it.mt.level !== "neg") return false;
-      if (f.flag === "hasorder" && !it.ord.length) return false;
+      if (!inList(f.status, it.st.key)) return false;
+      if (!inList(f.zone, zone)) return false;
+      if (!inList(f.mgr, it.a.mgrName || "--")) return false;
+      if (!inList(f.sup, it.a.supName || "غير مسكن")) return false;
+      if (f.flag.length) {
+        var hit = f.flag.some(function (g) {
+          return (g === "short" && it.mt.shortShift) || (g === "longbreak" && it.mt.longBreak) || (g === "wallethigh" && it.mt.level === "red") ||
+            (g === "walletamber" && it.mt.level === "amber") || (g === "walletneg" && it.mt.level === "neg") || (g === "hasorder" && it.ord.length);
+        });
+        if (!hit) return false;
+      }
       if (q) {
         var hay = (it.id + " " + it.row[1] + " " + it.row[2] + " " + zone + " " + (it.a.supName || "") + " " + (it.a.mgrName || "")).toLowerCase();
         if (hay.indexOf(q) === -1) return false;
@@ -621,7 +664,7 @@
     ]);
     var list = liveFiltered(items), shown = list.slice(0, S.live.limit);
     $("live-count").textContent = "عرض " + shown.length + " من " + list.length + " (إجمالي " + n + ")";
-    var nf = ["status", "zone", "mgr", "sup", "flag", "sort"].filter(function (k) { return S.live[k]; }).length;
+    var nf = ["status", "zone", "mgr", "sup", "flag", "sort"].filter(function (k) { return nact(S.live[k]); }).length;
     var badge = $("live-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
     if (!list.length) { $("live-list").innerHTML = '<div class="empty">لا توجد نتائج مطابقة</div>'; return; }
     $("live-list").innerHTML = shown.map(liveCard).join("") +
@@ -652,19 +695,21 @@
     var zones = uniqSorted(items.map(function (i) { return String(i.row[4] || "").trim(); }));
     var mgrs = uniqSorted(items.map(function (i) { return i.a.mgrName && i.a.mgrName !== "--" ? i.a.mgrName : ""; }));
     var sups = uniqSorted(items.map(function (i) { return i.a.supName && i.a.supName !== "غير مسكن" ? i.a.supName : ""; }));
-    var html = '<label class="fl">الحالة</label><select id="f-status">' + optHtml([{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" }], f.status, "كل الحالات") + "</select>" +
-      '<label class="fl">تنبيهات</label><select id="f-flag">' + optHtml([{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag, "الكل") + "</select>" +
-      '<label class="fl">الزون</label><select id="f-zone">' + optHtml(zones, f.zone, "كل الزونات") + "</select>" +
-      (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="f-mgr">' + optHtml(mgrs, f.mgr, "كل المديرين") + "</select>" : "") +
-      (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="f-sup">' + optHtml(sups, f.sup, "كل المشرفين") + "</select>" : "") +
+    var html = msBlockHtml("f-status", "الحالة", [{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" }], f.status) +
+      msBlockHtml("f-flag", "تنبيهات (أي واحد منهم)", [{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag) +
+      msBlockHtml("f-zone", "الزون", zones, f.zone) +
+      (role === "Admin" || role === "Monitoring_Supervisor" ? msBlockHtml("f-mgr", "مدير المنطقة", mgrs, f.mgr) : "") +
+      (role !== "Supervisor" ? msBlockHtml("f-sup", "المشرف", sups, f.sup) : "") +
       '<label class="fl">الترتيب</label><select id="f-sort">' + optHtml([{ v: "status", t: "المشاكل والمتأخرين أولاً" }, { v: "wallet", t: "الأعلى محفظة" }, { v: "shift", t: "أقل مدة شفت" }, { v: "break", t: "أطول بريك" }], f.sort, "الافتراضي") + "</select>" +
       '<div class="sh-actions"><button class="btn" id="f-clear">مسح</button><button class="btn primary" id="f-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر اللايف", html, function () {
+      msBlockWire($("sh-body"));
       $("f-apply").onclick = function () {
-        ["status", "flag", "zone", "mgr", "sup", "sort"].forEach(function (k) { var el = $("f-" + k); if (el) S.live[k] = el.value; });
+        ["status", "flag", "zone", "mgr", "sup"].forEach(function (k) { if ($("f-" + k)) S.live[k] = msBlockRead("f-" + k); });
+        S.live.sort = $("f-sort").value;
         S.live.limit = PAGE; closeSheet(); renderLive();
       };
-      $("f-clear").onclick = function () { ["status", "flag", "zone", "mgr", "sup", "sort"].forEach(function (k) { S.live[k] = ""; }); S.live.limit = PAGE; closeSheet(); renderLive(); };
+      $("f-clear").onclick = function () { ["status", "flag", "zone", "mgr", "sup"].forEach(function (k) { S.live[k] = []; }); S.live.sort = ""; S.live.limit = PAGE; closeSheet(); renderLive(); };
     });
   }
 
@@ -769,20 +814,30 @@
   }
   function hcIncomplete(r) { return !r.supName || !r.mgrName || !r.zone; }
   function hcFilter(ignoreState) {
-    var h = S.hc, q = h.q.trim().toLowerCase();
-    return h.rows.filter(function (r) {
+    var h = S.hc, q = h.q.trim().toLowerCase(), today = todayDayNum(), fromN = parseDayNum(h.expFrom), toN = parseDayNum(h.expTo);
+    var out = h.rows.filter(function (r) {
       if (h.missing === "no" && r.missing) return false;
       if (h.missing === "yes" && !r.missing) return false;
       if (h.assign === "incomplete" && !hcIncomplete(r)) return false;
       if (h.assign === "complete" && hcIncomplete(r)) return false;
       if (!ignoreState) { if (h.state === "open" && r.contractState !== HC_OPEN) return false; if (h.state === "closed" && r.contractState !== HC_CLOSED) return false; }
-      if (h.zone && (r.zone || "") !== h.zone) return false;
-      if (h.sup && (r.supName || "") !== h.sup) return false;
-      if (h.mgr && (r.mgrName || "") !== h.mgr) return false;
-      if (h.vehicle && (r.vehicle || "") !== h.vehicle) return false;
+      if (!inList(h.zone, r.zone || "")) return false;
+      if (!inList(h.sup, r.supName || "")) return false;
+      if (!inList(h.mgr, r.mgrName || "")) return false;
+      if (!inList(h.vehicle, r.vehicle || "")) return false;
+      if (h.exp) {
+        var endN = parseDayNum(r.endDate);
+        if (endN === null) return false;
+        var left = endN - today;
+        if (h.exp === "expired") { if (left >= 0) return false; }
+        else if (h.exp === "range") { if (fromN !== null && endN < fromN) return false; if (toN !== null && endN > toN) return false; }
+        else { var nn = parseInt(h.exp, 10); if (left < 0 || left > nn) return false; }
+      }
       if (q && (r.id + " " + r.name).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
+    if (h.exp) out.sort(function (x, y) { return (parseDayNum(x.endDate) || 0) - (parseDayNum(y.endDate) || 0); });
+    return out;
   }
   function renderHeadcount() {
     var h = S.hc, noState = hcFilter(true), shown = hcFilter(false), canMark = S.user && S.user.role === "Admin", canAssign = canMark;
@@ -790,10 +845,11 @@
     var closed = noState.filter(function (r) { return r.contractState === HC_CLOSED; }).length;
     var miss = noState.filter(function (r) { return r.missing; }).length;
     var unassigned = noState.filter(function (r) { return r.contractState === HC_OPEN && hcIncomplete(r); }).length;
-    var kp = [{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }, { l: "مفقود", v: miss, c: "c-warn" }];
+    var expiring = noState.filter(function (r) { var l = contractDaysLeft(r); return r.contractState === HC_OPEN && l !== null && l >= 0 && l <= 30; }).length;
+    var kp = [{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }, { l: "مفقود", v: miss, c: "c-warn" }, { l: "ينتهي خلال 30 يوم", v: expiring, c: "c-warn" }];
     if (canAssign) kp.push({ l: "ناقص التسكين", v: unassigned, c: "c-bad" });
     $("hc-kpis").innerHTML = kpiHtml(kp);
-    var nf = ["zone", "sup", "mgr", "vehicle", "missing", "assign"].filter(function (k) { return h[k]; }).length + (h.state !== "open" ? 1 : 0);
+    var nf = ["zone", "sup", "mgr", "vehicle", "missing", "assign", "exp"].filter(function (k) { return nact(h[k]); }).length + (h.state !== "open" ? 1 : 0);
     var badge = $("hc-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
     $("hc-count").textContent = h.loadedAt ? "عرض " + Math.min(h.limit, shown.length) + " من " + shown.length : "";
     if (h.loading && !h.rows.length) { $("hc-list").innerHTML = '<div class="empty">جاري تحميل الهيدكاونت...</div>'; return; }
@@ -805,7 +861,7 @@
       var mb = (r.missing ? ' <span class="badge b-warn" title="' + esc((r.missingBy || "") + " " + (r.missingAt || "")) + '">مفقود</span>' : "") + (canAssign && hcIncomplete(r) ? ' <span class="badge b-bad">ناقص التسكين</span>' : "");
       return '<article class="card"><div class="row between"><div class="name">' + esc(displayName(r.name)) + ' <span class="sub ltr num">#' + esc(r.id) + "</span></div>" + '<div style="white-space:nowrap">' + st + mb + "</div></div>" +
         '<div class="meta" style="align-items:center"><span>🛵 <b>' + esc(r.supName || "غير مسكن") + "</b></span>" + phonesHtml(r.supPhone) + "<span>🏢 " + esc(r.mgrName || "--") + "</span></div>" +
-        '<div class="meta"><span>' + esc(r.zone || "--") + "</span><span>" + esc(r.vehicle || "--") + "</span><span>ينتهي: <b class=\"ltr num\">" + esc(r.endDate || "--") + "</b></span>" + (r.riderStatus ? "<span>" + esc(r.riderStatus) + "</span>" : "") + "</div>" +
+        '<div class="meta"><span>' + esc(r.zone || "--") + "</span><span>" + esc(r.vehicle || "--") + "</span><span>ينتهي: <b class=\"ltr num\">" + esc(r.endDate || "--") + "</b>" + (function () { var l = contractDaysLeft(r); if (l === null) return ""; if (l < 0) return ' <span class="badge b-bad">منتهي من ' + (-l) + " يوم</span>"; if (l <= 7) return ' <span class="badge b-bad">باقي ' + l + " يوم</span>"; if (l <= 30) return ' <span class="badge b-warn">باقي ' + l + " يوم</span>"; return ' <span class="sub">باقي ' + l + " يوم</span>"; })() + "</span>" + (r.riderStatus ? "<span>" + esc(r.riderStatus) + "</span>" : "") + "</div>" +
         (r.startingPoints ? '<div class="meta"><span>📍 ' + esc(r.startingPoints) + "</span></div>" : "") +
         '<div class="meta"><span>بطاقة: <b class="ltr num">' + esc(r.nid || "--") + "</b></span>" + (r.missing && r.missingBy ? "<span>علّمه: " + esc(r.missingBy) + "</span>" : "") + "</div>" +
         '<div class="card-foot"><div>' + phonesHtml(r.phone) + "</div>" + (canAssign ? '<div class="row">' + '<button class="btn sm" data-act="assign" data-id="' + esc(r.id) + '">' + (hcIncomplete(r) ? "تسكين" : "تعديل التسكين") + "</button>" + '<button class="btn sm" data-act="mark" data-id="' + esc(r.id) + '" data-flag="' + (r.missing ? 0 : 1) + '">' + (r.missing ? "إلغاء المفقود" : "تعليم مفقود") + "</button></div>" : "") + "</div></article>";
@@ -860,17 +916,28 @@
   }
   function openHcFilters() {
     var h = S.hc, rows = h.rows, role = S.user.role, canAdmin = role === "Admin";
+    var col = function (fn) { return uniqSorted(rows.map(fn)); };
     var html = '<label class="fl">حالة العقد</label><select id="h-state">' + optHtml([{ v: "open", t: "عقد مفتوح" }, { v: "closed", t: "عقد مقفول" }], h.state, "كل الحالات") + "</select>" +
-      '<label class="fl">الزون</label><select id="h-zone">' + optHtml(uniqSorted(rows.map(function (r) { return r.zone; })), h.zone, "كل الزونات") + "</select>" +
-      (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="h-sup">' + optHtml(uniqSorted(rows.map(function (r) { return r.supName; })), h.sup, "كل المشرفين") + "</select>" : "") +
-      (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="h-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), h.mgr, "كل المديرين") + "</select>" : "") +
-      '<label class="fl">المركبة</label><select id="h-vehicle">' + optHtml(uniqSorted(rows.map(function (r) { return r.vehicle; })), h.vehicle, "كل المركبات") + "</select>" +
+      '<label class="fl">انتهاء العقد</label><select id="h-exp">' + optHtml([{ v: "expired", t: "منتهي" }, { v: "7", t: "ينتهي خلال 7 أيام" }, { v: "15", t: "ينتهي خلال 15 يوم" }, { v: "30", t: "ينتهي خلال 30 يوم" }, { v: "60", t: "ينتهي خلال 60 يوم" }, { v: "90", t: "ينتهي خلال 90 يوم" }, { v: "range", t: "فترة محددة..." }], h.exp, "كل العقود") + "</select>" +
+      '<div id="h-exp-range" class="' + (h.exp === "range" ? "" : "hidden") + '"><div class="grid2"><div><label class="fl">من</label><input id="h-exp-from" type="date" value="' + esc(h.expFrom) + '" /></div><div><label class="fl">إلى</label><input id="h-exp-to" type="date" value="' + esc(h.expTo) + '" /></div></div></div>' +
+      msBlockHtml("h-zone", "الزون", col(function (r) { return r.zone; }), h.zone) +
+      (role !== "Supervisor" ? msBlockHtml("h-sup", "المشرف", col(function (r) { return r.supName; }), h.sup) : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" ? msBlockHtml("h-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), h.mgr) : "") +
+      msBlockHtml("h-vehicle", "المركبة", col(function (r) { return r.vehicle; }), h.vehicle) +
       (canAdmin ? '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
         '<label class="fl">التسكين</label><select id="h-assign">' + optHtml([{ v: "incomplete", t: "ناقص التسكين (مشرف / مدير / زون)" }, { v: "complete", t: "مسكن بالكامل" }], h.assign, "كل التسكين") + "</select>" : "") +
       '<div class="sh-actions"><button class="btn" id="h-clear">مسح</button><button class="btn primary" id="h-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر الهيدكاونت", html, function () {
-      $("h-apply").onclick = function () { ["state", "zone", "sup", "mgr", "vehicle", "missing", "assign"].forEach(function (k) { var el = $("h-" + k); if (el) h[k] = el.value; }); h.limit = PAGE; closeSheet(); renderHeadcount(); };
-      $("h-clear").onclick = function () { h.state = "open"; h.zone = h.sup = h.mgr = h.vehicle = h.missing = h.assign = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
+      msBlockWire($("sh-body"));
+      $("h-exp").onchange = function () { $("h-exp-range").classList.toggle("hidden", $("h-exp").value !== "range"); };
+      $("h-apply").onclick = function () {
+        h.state = $("h-state").value; h.exp = $("h-exp").value; h.expFrom = $("h-exp-from").value; h.expTo = $("h-exp-to").value;
+        ["zone", "sup", "mgr", "vehicle"].forEach(function (k) { if ($("h-" + k)) h[k] = msBlockRead("h-" + k); });
+        if ($("h-missing")) h.missing = $("h-missing").value;
+        if ($("h-assign")) h.assign = $("h-assign").value;
+        h.limit = PAGE; closeSheet(); renderHeadcount();
+      };
+      $("h-clear").onclick = function () { h.state = "open"; h.zone = []; h.sup = []; h.mgr = []; h.vehicle = []; h.missing = ""; h.assign = ""; h.exp = ""; h.expFrom = ""; h.expTo = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
     });
   }
 
@@ -900,9 +967,10 @@
     }).catch(function (e) { s.error = e.message || String(e); toast(s.error); })
       .then(function () { s.loading = false; renderShifts(); });
   }
-  function dayRow(r, day) {
-    var list = r.shifts.filter(function (x) { return x.d === day; });
-    return Object.assign({}, r, { days: list.length ? 1 : 0, hours: list.reduce(function (t, x) { return t + x.h; }, 0) });
+  function dayRow(r, days) {
+    var list = r.shifts.filter(function (x) { return days.indexOf(x.d) !== -1; });
+    var uniq = {}; list.forEach(function (x) { uniq[x.d] = true; });
+    return Object.assign({}, r, { days: Object.keys(uniq).length, hours: list.reduce(function (t, x) { return t + x.h; }, 0) });
   }
   function ssFilter(ignoreSel) {
     var s = S.ss, q = s.q.trim().toLowerCase();
@@ -915,34 +983,36 @@
         if (s.sel === "5+" && r.days < 5) return false;
         var mh = s.minH === "" ? null : parseFloat(s.minH);
         if (mh !== null && isFinite(mh)) {
-          var hrs = s.day ? r.shifts.filter(function (x) { return x.d === s.day; }).reduce(function (t, x) { return t + x.h; }, 0) : r.hours;
+          var hrs = s.dayPick.length ? dayRow(r, s.dayPick).hours : r.hours;
           if (hrs >= mh) return false;
         }
-        if (s.day) {
-          var has = r.shifts.some(function (x) { return x.d === s.day; });
-          if (s.mode === "yes" && !has) return false;
-          if (s.mode === "no" && has) return false;
+        if (s.dayPick.length) {
+          var have = {}; r.shifts.forEach(function (x) { have[x.d] = true; });
+          var cnt = s.dayPick.filter(function (d) { return have[d]; }).length;
+          if (s.mode === "any" && cnt === 0) return false;
+          if (s.mode === "all" && cnt !== s.dayPick.length) return false;
+          if (s.mode === "none" && cnt !== 0) return false;
         }
       }
-      if (s.zone && (r.zone || "") !== s.zone) return false;
-      if (s.sup && (r.supName || "") !== s.sup) return false;
-      if (s.mgr && (r.mgrName || "") !== s.mgr) return false;
+      if (!inList(s.zone, r.zone || "")) return false;
+      if (!inList(s.sup, r.supName || "")) return false;
+      if (!inList(s.mgr, r.mgrName || "")) return false;
       if (q && (r.id + " " + r.name).toLowerCase().indexOf(q) === -1) return false;
       return true;
     });
   }
   function renderShifts() {
     var s = S.ss, noSel = ssFilter(true), shown = ssFilter(false);
-    var basis = s.day ? noSel.map(function (r) { return dayRow(r, s.day); }) : noSel;
+    var basis = s.dayPick.length ? noSel.map(function (r) { return dayRow(r, s.dayPick); }) : noSel;
     var sel = basis.filter(function (r) { return r.days > 0; }).length, none = basis.length - sel;
     var sumDays = basis.reduce(function (t, r) { return t + r.days; }, 0), sumHours = basis.reduce(function (t, r) { return t + r.hours; }, 0);
     $("ss-kpis").innerHTML = kpiHtml([
-      { l: s.day ? "المناديب (اليوم)" : "المناديب", v: basis.length }, { l: "اختاروا", v: sel, c: "c-ok" }, { l: "لم يختاروا", v: none, c: "c-bad" },
-      s.day ? { l: "نسبة الاختيار", v: (basis.length ? Math.round(sel / basis.length * 100) : 0) + "%" } : { l: "متوسط الأيام", v: basis.length ? (sumDays / basis.length).toFixed(1) : "0.0" },
+      { l: s.dayPick.length ? "المناديب (الأيام المختارة)" : "المناديب", v: basis.length }, { l: "اختاروا", v: sel, c: "c-ok" }, { l: "لم يختاروا", v: none, c: "c-bad" },
+      s.dayPick.length ? { l: "نسبة الاختيار", v: (basis.length ? Math.round(sel / basis.length * 100) : 0) + "%" } : { l: "متوسط الأيام", v: basis.length ? (sumDays / basis.length).toFixed(1) : "0.0" },
       { l: "إجمالي الساعات", v: Math.round(sumHours) },
     ]);
     var dot = $("dot-shifts"); var nn = s.rows.filter(function (r) { return r.days === 0; }).length; dot.textContent = nn; dot.classList.toggle("hidden", !nn);
-    var nf = ["sel", "day", "zone", "sup", "mgr", "minH"].filter(function (k) { return s[k]; }).length;
+    var nf = ["sel", "dayPick", "zone", "sup", "mgr", "minH"].filter(function (k) { return nact(s[k]); }).length;
     var badge = $("ss-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
     $("ss-count").textContent = s.loadedAt ? (s.from && s.to ? dayParts(s.from).long + " " + dayParts(s.from).dm + " ← " + dayParts(s.to).long + " " + dayParts(s.to).dm + " • " : "") + "عرض " + Math.min(s.limit, shown.length) + " من " + shown.length + (s.excluded ? " • مستبعد " + s.excluded + " مفقود" : "") : "";
     if (s.loading && !s.rows.length) { $("ss-list").innerHTML = '<div class="empty">جاري تحميل اختيار الشفتات...</div>'; return; }
@@ -955,7 +1025,7 @@
       var by = {}; r.shifts.forEach(function (x) { (by[x.d] = by[x.d] || []).push(x); });
       var cls = r.days === 0 ? "b-bad" : r.days < 3 ? "b-warn" : "b-ok", total = dayList.length || 7;
       var tiles = dayList.map(function (d) {
-        var p = dayParts(d), l = by[d], pick = d === s.day ? " pick" : "";
+        var p = dayParts(d), l = by[d], pick = s.dayPick.indexOf(d) !== -1 ? " pick" : "";
         if (!l) return '<div class="day' + pick + '"><b>' + p.short + "</b><i>—</i>" + p.dd + "</div>";
         var short = l.some(function (x) { return x.h < THRESHOLDS.shiftMinHours; });
         return '<div class="day on' + (short ? " short" : "") + pick + '"><b>' + p.short + '</b><i class="num">' + fmtH(l.reduce(function (t, x) { return t + x.h; }, 0)) + "</i>" + p.dd + "</div>";
@@ -974,17 +1044,23 @@
   function openSsFilters() {
     var s = S.ss, rows = s.rows, role = S.user.role;
     var dayOpts = s.days.map(function (d) { var p = dayParts(d); return { v: d, t: p.long + " " + p.dm }; });
+    var col = function (fn) { return uniqSorted(rows.map(fn)); };
     var html = '<label class="fl">الاختيار</label><select id="s-sel">' + optHtml([{ v: "none", t: "لم يختاروا شفتات" }, { v: "some", t: "اختاروا (يوم أو أكتر)" }, { v: "1-2", t: "اختاروا 1 إلى 2 يوم" }, { v: "3-4", t: "اختاروا 3 إلى 4 أيام" }, { v: "5+", t: "اختاروا 5 أيام أو أكتر" }], s.sel, "كل المناديب") + "</select>" +
       '<label class="fl">ساعات أقل من</label><input id="s-minh" type="number" min="0" inputmode="numeric" placeholder="مثلاً 30" value="' + esc(s.minH) + '" />' +
-      '<label class="fl">اليوم</label><select id="s-day">' + optHtml(dayOpts, s.day, "كل الأيام") + "</select>" +
-      '<label class="fl">اختيار اليوم</label><select id="s-mode"><option value="yes"' + (s.mode === "yes" ? " selected" : "") + '>اختاروا اليوم ده</option><option value="no"' + (s.mode === "no" ? " selected" : "") + ">لم يختاروا اليوم ده</option></select>" +
-      '<label class="fl">الزون</label><select id="s-zone">' + optHtml(uniqSorted(rows.map(function (r) { return r.zone; })), s.zone, "كل الزونات") + "</select>" +
-      (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="s-sup">' + optHtml(uniqSorted(rows.map(function (r) { return r.supName; })), s.sup, "كل المشرفين") + "</select>" : "") +
-      (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="s-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), s.mgr, "كل المديرين") + "</select>" : "") +
+      msBlockHtml("s-day", "الأيام", dayOpts, s.dayPick) +
+      '<label class="fl">معنى الأيام المختارة</label><select id="s-mode"><option value="any"' + (s.mode === "any" ? " selected" : "") + '>اختاروا أي يوم منهم</option><option value="all"' + (s.mode === "all" ? " selected" : "") + '>اختاروا كل الأيام دي</option><option value="none"' + (s.mode === "none" ? " selected" : "") + ">لم يختاروا أي يوم منهم</option></select>" +
+      msBlockHtml("s-zone", "الزون", col(function (r) { return r.zone; }), s.zone) +
+      (role !== "Supervisor" ? msBlockHtml("s-sup", "المشرف", col(function (r) { return r.supName; }), s.sup) : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" ? msBlockHtml("s-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), s.mgr) : "") +
       '<div class="sh-actions"><button class="btn" id="s-clear">مسح</button><button class="btn primary" id="s-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر اختيار الشفتات", html, function () {
-      $("s-apply").onclick = function () { s.sel = $("s-sel").value; s.minH = $("s-minh").value.trim(); s.day = $("s-day").value; s.mode = $("s-mode").value; ["zone", "sup", "mgr"].forEach(function (k) { var el = $("s-" + k); if (el) s[k] = el.value; }); s.limit = PAGE; closeSheet(); renderShifts(); };
-      $("s-clear").onclick = function () { s.sel = s.day = s.zone = s.sup = s.mgr = s.minH = ""; s.mode = "yes"; s.limit = PAGE; closeSheet(); renderShifts(); };
+      msBlockWire($("sh-body"));
+      $("s-apply").onclick = function () {
+        s.sel = $("s-sel").value; s.minH = $("s-minh").value.trim(); s.mode = $("s-mode").value; s.dayPick = msBlockRead("s-day");
+        ["zone", "sup", "mgr"].forEach(function (k) { if ($("s-" + k)) s[k] = msBlockRead("s-" + k); });
+        s.limit = PAGE; closeSheet(); renderShifts();
+      };
+      $("s-clear").onclick = function () { s.sel = s.minH = ""; s.dayPick = []; s.zone = []; s.sup = []; s.mgr = []; s.mode = "any"; s.limit = PAGE; closeSheet(); renderShifts(); };
     });
   }
 
@@ -1088,7 +1164,7 @@
     if (saved && saved.user && saved.pin) { $("lg-user").value = saved.user; $("lg-pin").value = saved.pin; login(saved.user, saved.pin, true); }
   });
 
-  window.TAYAR = { classify: classify, ingestLive: ingestLive, renderSheetSync: renderSheetSync, jsonp: jsonp, jsonpScript: jsonpScript, fetchJson: fetchJson, runDiagnostics: runDiagnostics, S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
+  window.TAYAR = { renderHeadcount: renderHeadcount, renderShifts: renderShifts, classify: classify, ingestLive: ingestLive, renderSheetSync: renderSheetSync, jsonp: jsonp, jsonpScript: jsonpScript, fetchJson: fetchJson, runDiagnostics: runDiagnostics, S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
 })();
 </script>
 </body>
