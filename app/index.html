@@ -2653,6 +2653,7 @@
 
     async function syncLiveData(silent = false) {
       if (!state.isAuthenticated || state.isDemoMode) return;
+      state.lastLiveFetchAt = Date.now();
       try {
         const data = await callAppsScriptJsonp(state.webAppUrl, {
           action: "sync",
@@ -2666,8 +2667,15 @@
           if (state.activeTab === "headcount") loadHeadcount(false);
           if (state.activeTab === "shifts") loadShiftSelection(false);
           if (!silent) showToast("تمت مزامنة البيانات الحية", "success");
-        } else if (!silent) {
-          showToast((data && data.message) || "تعذر تحديث البيانات", "error");
+        } else {
+          const msg = (data && data.message) || "";
+          if (/غير صحيحة|متوقف مؤقتاً/.test(msg)) {
+            // الـPIN اتغيّر أو الحساب اتقفل: نوقف التحديث التلقائي بدل ما نزوّد المحاولات الغلط
+            showToast(msg, "error");
+            logoutToLoginScreen();
+            return;
+          }
+          if (!silent) showToast(msg || "تعذر تحديث البيانات", "error");
         }
       } catch (err) {
         if (!silent) showToast(err.message || "خطأ أثناء المزامنة", "error");
@@ -2681,6 +2689,7 @@
       }
       if (state.isAuthenticated && !state.isDemoMode) {
         state.syncTimer = setInterval(() => {
+          if (document.hidden) return; // التبويب مش ظاهر: مفيش داعي نحمّل الباك إند
           syncLiveData(true);
         }, 60000);
       }
@@ -2698,6 +2707,8 @@
       state.filteredRows = [];
       state.headcount = { rows: [], loadedAt: 0, loading: false, error: "", limit: 200 };
       state.shiftSel = newShiftSelState();
+      state.assignOptions = null;
+      state.hcSelected.clear();
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
     }
@@ -2853,6 +2864,9 @@
       });
       document.getElementById("hc-refresh-btn")?.addEventListener("click", () => loadHeadcount(true));
       setInterval(renderSheetSync, 15000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && state.isAuthenticated && !state.isDemoMode && Date.now() - (state.lastLiveFetchAt || 0) > 45000) syncLiveData(true);
+      });
       ["sv-filter-sup", "sv-filter-mgr"].forEach((id) => document.getElementById(id)?.addEventListener("change", () => renderSupervisorsGrid()));
       document.getElementById("hc-tbody")?.addEventListener("click", (e) => {
         const b = e.target.closest("[data-hc-mark]");
