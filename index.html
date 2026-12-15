@@ -270,7 +270,7 @@
     demo: false, auth: null, user: null, assignments: {}, followups: {}, rows: [], company: null, team: { managers: [], supervisors: [] },
     tab: "live", url: lsGet(KEYS.url) || DEFAULT_URL, timer: null, lastSync: "", loadingLive: false,
     live: { q: "", status: "", zone: "", mgr: "", sup: "", flag: "", sort: "", limit: PAGE },
-    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: "", sup: "", mgr: "", vehicle: "", missing: "", limit: PAGE },
+    hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: "", sup: "", mgr: "", vehicle: "", missing: "", assign: "", limit: PAGE },
     ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", day: "", mode: "yes", minH: "", excluded: 0, zone: "", sup: "", mgr: "", limit: PAGE, open: {} },
   };
 
@@ -316,9 +316,12 @@
   function classify(status, reason) {
     var s = String(status || "").trim().toLowerCase(), r = String(reason || "").trim().toLowerCase(), label = status || "";
     if (r.indexOf("accident") !== -1 || r.indexOf("issue") !== -1 || s.indexOf("issue") !== -1 || s.indexOf("error") !== -1) return { key: "issue", label: label || "مشكلة", cls: "b-bad" };
+    if (s.indexOf("temp") !== -1) return { key: "temp", label: "Temp not working • مؤقت", cls: "b-warn" };
     if (s.indexOf("late") !== -1) return { key: "late", label: label || "late", cls: "b-warn" };
     if (s.indexOf("break") !== -1) return { key: "break", label: label || "break", cls: "b-info" };
     if (s.indexOf("work") !== -1) return { key: "working", label: label || "working", cls: "b-ok" };
+    if (/\bstart(ing|ed)?\b/.test(s)) return { key: "starting", label: "Starting • بداية", cls: "b-info" };
+    if (/\bend(ing|ed)?\b/.test(s)) return { key: "ending", label: "Ending • نهاية", cls: "b-mute" };
     return { key: "other", label: label || "--", cls: "b-mute" };
   }
 
@@ -459,7 +462,7 @@
 
   function resetData() {
     S.rows = []; S.assignments = {}; S.followups = {}; S.company = null;
-    S.hc.rows = []; S.hc.loadedAt = 0; S.ss.rows = []; S.ss.days = []; S.ss.loadedAt = 0;
+    S.assignOptions = null; S.hc.rows = []; S.hc.loadedAt = 0; S.ss.rows = []; S.ss.days = []; S.ss.loadedAt = 0;
   }
 
   function login(user, pin, remember) {
@@ -486,6 +489,9 @@
     S.followups = data.followups || {};
     S.rows = Array.isArray(data.rows) ? data.rows : [];
     S.company = data.company || null;
+    S.liveSyncedAt = data.liveSyncedAt || "";
+    S.liveAgeSec = typeof data.liveAgeSec === "number" ? data.liveAgeSec : null;
+    S.liveAgeAt = Date.now();
     var m = String(data.snapshotAt || "").match(/(\d{2}:\d{2})/);
     S.lastSync = m ? m[1] : new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
     var mon = S.user.role === "Monitoring_Supervisor";
@@ -494,7 +500,21 @@
     renderLive(); updateSub();
     if (S.tab === "more") renderMore();
   }
-  function updateSub() { $("tb-sub").textContent = (S.user ? (S.user.name || "") + " • " + (ROLE_LABELS[S.user.role] || S.user.role) : "") + (S.lastSync ? " • مزامنة " + S.lastSync : ""); }
+  function renderSheetSync() {
+    if (!S.user) return;
+    var base = (S.user.name || "") + " • " + (ROLE_LABELS[S.user.role] || S.user.role);
+    var banner = $("live-banner");
+    if (S.demo || S.liveAgeSec === null || S.liveAgeSec === undefined || !S.liveSyncedAt) {
+      $("tb-sub").textContent = base + (S.lastSync ? " • مزامنة " + S.lastSync : "");
+      if (banner) banner.innerHTML = "";
+      return;
+    }
+    var age = S.liveAgeSec + Math.round((Date.now() - S.liveAgeAt) / 1000), mins = Math.floor(age / 60);
+    var hhmm = String(S.liveSyncedAt).slice(11, 16), stale = age > 300;
+    $("tb-sub").textContent = base + " • الشيت " + hhmm + (mins < 1 ? " (الآن)" : " (من " + mins + " د)") + (stale ? " ⚠️" : "");
+    if (banner) banner.innerHTML = stale ? '<div class="banner">⚠️ بيانات اللايف قديمة: آخر تحديث للشيت من ' + mins + " دقيقة (" + hhmm + "). اتأكد إن سكريبت Tampermonkey شغال.</div>" : "";
+  }
+  function updateSub() { renderSheetSync(); }
 
   function syncLive(silent) {
     if (!S.auth || S.demo || S.loadingLive) return Promise.resolve();
@@ -582,8 +602,15 @@
     if ((role === "Admin" || role === "Monitoring_Supervisor") && cp !== null) {
       rate = String(cp); rateSub = "Companies_Live" + (S.company["Active Workers"] && S.company["Total Workers"] ? " " + S.company["Active Workers"] + "/" + S.company["Total Workers"] : "");
     }
+    var dSum = 0, uSum = 0, uN = 0;
+    items.forEach(function (it) { var dv = toNum(it.row[13]); if (dv !== null) dSum += dv; var uv = toNum(it.row[12]); if (uv !== null) { uSum += uv; uN++; } });
+    var fullRole = role === "Admin" || role === "Monitoring_Supervisor", co = S.company;
+    var coOrders = co ? toNum(co["Orders Accepted"]) : null, coUtr = co ? toNum(co["UTR"]) : null;
+    var coDec = co ? toNum(co["Orders Declined"]) : null;
+    var ordChip = fullRole && coOrders !== null ? { l: "أوردرات الشركة", v: coOrders.toLocaleString("en-US"), s: "ملغاة " + (coDec === null ? "--" : coDec) } : { l: fullRole ? "أوردرات المناديب" : "أوردرات فريقك", v: dSum.toLocaleString("en-US") };
+    var utrChip = fullRole && coUtr !== null ? { l: "UTR الشركة", v: coUtr, s: "Companies_Live" } : { l: fullRole ? "UTR (متوسط)" : "UTR فريقك", v: uN ? (uSum / uN).toFixed(2) : "0" };
     $("live-kpis").innerHTML = kpiHtml([
-      { l: "المناديب", v: n }, { l: "نسبة اللايف", v: rate + "%", c: "c-ok", s: rateSub },
+      { l: "المناديب", v: n }, { l: "نسبة اللايف", v: rate + "%", c: "c-ok", s: rateSub }, ordChip, utrChip,
       { l: "يعمل", v: c.working, c: "c-ok" }, { l: "متأخر", v: c.late, c: "c-warn" }, { l: "راحة", v: c["break"], c: "c-info" }, { l: "مشكلة", v: c.issue, c: "c-bad" },
       { l: "شفت < 8س", v: c.short, c: "c-warn" }, { l: "بريك > 30د", v: c.lb, c: "c-bad" }, { l: "محفظة 2000+", v: c.wh, c: "c-bad" },
       { l: "معاهم أوردر", v: c.ord, c: "c-info" }, { l: "ساعات مجدول / فعلي", v: fmtHM(c.sched) + " / " + fmtHM(c.worked) },
@@ -610,7 +637,7 @@
         '<span class="chip ' + shiftCls + '">⏱ ' + fmtHM(mt.sched) + (mt.shortShift ? " ⚠️" : "") + " <span class=\"sub\">فعلي " + fmtHM(mt.worked) + "</span></span>" +
         '<span class="chip ' + brkCls + '">☕ ' + (mt.brk === null ? "--" : Math.round(mt.brk) + "د") + (mt.brkCount !== null ? " (" + mt.brkCount + ")" : "") + (mt.longBreak ? " ⚠️" : "") + "</span>" +
         '<span class="chip ' + walletCls + '">💰 ' + fmtMoney(mt.wallet) + "</span>" +
-        (String(r[12] || "") !== "" ? '<span class="chip">UTR ' + esc(r[12]) + "</span>" : "") +
+        (String(r[12] || "") !== "" || String(r[13] || "") !== "" ? '<span class="chip">UTR ' + esc(r[12] === "" ? "--" : r[12]) + " • 📦 " + esc(r[13] === "" ? "--" : r[13]) + "</span>" : "") +
       "</div>" + ord +
       '<div class="card-foot"><div>' + phonesHtml(r[2]) + '</div><button class="btn sm" data-act="detail">تفاصيل ومتابعة</button></div></article>';
   }
@@ -621,7 +648,7 @@
     var zones = uniqSorted(items.map(function (i) { return String(i.row[4] || "").trim(); }));
     var mgrs = uniqSorted(items.map(function (i) { return i.a.mgrName && i.a.mgrName !== "--" ? i.a.mgrName : ""; }));
     var sups = uniqSorted(items.map(function (i) { return i.a.supName && i.a.supName !== "غير مسكن" ? i.a.supName : ""; }));
-    var html = '<label class="fl">الحالة</label><select id="f-status">' + optHtml([{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "other", t: "أخرى" }], f.status, "كل الحالات") + "</select>" +
+    var html = '<label class="fl">الحالة</label><select id="f-status">' + optHtml([{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" }], f.status, "كل الحالات") + "</select>" +
       '<label class="fl">تنبيهات</label><select id="f-flag">' + optHtml([{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag, "الكل") + "</select>" +
       '<label class="fl">الزون</label><select id="f-zone">' + optHtml(zones, f.zone, "كل الزونات") + "</select>" +
       (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="f-mgr">' + optHtml(mgrs, f.mgr, "كل المديرين") + "</select>" : "") +
@@ -650,7 +677,7 @@
     return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.total - a.total; });
   }
   function summaryHtml(mode) {
-    var items = liveItems(), role = S.user.role;
+    var items = liveFiltered(liveItems()), role = S.user.role;
     var keyFn = mode === "sup" ? function (i) { return i.a.supName || "غير مسكن"; } : mode === "mgr" ? function (i) { return i.a.mgrName || "--"; } : function (i) { return String(i.row[4] || "").trim() || "بدون زون"; };
     var groups = aggregate(items, keyFn);
     if (!groups.length) return '<div class="empty">لا توجد بيانات</div>';
@@ -670,7 +697,7 @@
       $("sh-body").innerHTML = '<div class="seg">' + modes.map(function (m) { return '<button data-m="' + m[0] + '" class="' + (m[0] === cur ? "active" : "") + '">' + m[1] + "</button>"; }).join("") + "</div>" + summaryHtml(cur);
       $("sh-body").querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { cur = b.getAttribute("data-m"); draw(); }; });
     }
-    openSheet("ملخص الأرقام", "", draw);
+    openSheet("ملخص الأرقام (حسب الفلاتر الحالية)", "", draw);
   }
 
   /* ---- rider detail + followup ---- */
@@ -717,6 +744,7 @@
     var all = [
       { id: "788099", name: "Said Ragab Said Youssef _COURIER FOR DELIVERY", nid: "29901011234567", phone: "+201158883850", zone: "Tagammoa", supName: "ابو عمار", supPhone: "01001234567", mgrName: "Golden_Elbahrawy", mgrPhone: "01007654321", vehicle: "Bike", startingPoints: "Tagamoa 1 sp", endDate: "2027-03-01", contractState: HC_OPEN, riderStatus: "نشط" },
       { id: "1346321", name: "Mohammed Ahmed Mohamed _COURIER FOR DELIVERY_BC", nid: "30001011234567", phone: "+201112931301", zone: "Heliopolis", supName: "امجد رضا", supPhone: "01001234567", mgrName: "F16", mgrPhone: "", vehicle: "Bicycle", startingPoints: "Heliopolis nesting sp", endDate: "2027-01-15", contractState: HC_OPEN, riderStatus: "نشط" },
+      { id: "2001001", name: "New Rider Without Team _COURIER FOR DELIVERY", nid: "30201011234567", phone: "+201000000001", zone: "", supName: "", supPhone: "", mgrName: "", mgrPhone: "", vehicle: "Bike", startingPoints: "Nasr city sp", endDate: "2027-12-11", contractState: HC_OPEN, riderStatus: "" },
       { id: "1382240", name: "Rabea Naser Abdelbaset _COURIER FOR DELIVERY", nid: "29801011234567", phone: "+201110486833", zone: "Tagammoa", supName: "ابو عمار", supPhone: "01001234567", mgrName: "Golden_Elbahrawy", mgrPhone: "01007654321", vehicle: "E-Bike", startingPoints: "Hybrid fleet tagmmoa auc, Tagamoa 1 sp", endDate: "2026-12-31", contractState: HC_CLOSED, riderStatus: "موقوف" },
     ];
     return S.user && S.user.role === "Supervisor" ? all.filter(function (r) { return r.supName === "ابو عمار"; }) : all;
@@ -724,22 +752,25 @@
   function loadHeadcount(force) {
     var h = S.hc;
     if (h.loading) return Promise.resolve();
-    if (S.demo) { if (!h.rows.length) { h.rows = demoHeadcount(); h.loadedAt = Date.now(); } renderHeadcount(); return Promise.resolve(); }
+    if (S.demo) { if (!h.rows.length) { h.rows = demoHeadcount(); h.loadedAt = Date.now(); S.assignOptions = { supervisors: [{ name: "ابو عمار", manager: "Golden_Elbahrawy", zone: "Tagammoa" }, { name: "محمد شطه", manager: "Tayar_shata", zone: "Tagammoa" }, { name: "امجد رضا", manager: "F16", zone: "Heliopolis" }], managers: ["Golden_Elbahrawy", "Tayar_shata", "F16"], zones: ["Heliopolis", "Tagammoa"] }; } renderHeadcount(); return Promise.resolve(); }
     if (!S.auth) return Promise.resolve();
     if (!force && h.rows.length && Date.now() - h.loadedAt < 5 * 60 * 1000) { renderHeadcount(); return Promise.resolve(); }
     h.loading = true; h.error = ""; renderHeadcount();
     return jsonp(S.url, { action: "headcount", user: S.auth.user, pin: S.auth.pin }).then(function (data) {
       if (!data || data.status !== "ok") throw new Error((data && data.message) || "تعذر تحميل الهيدكاونت");
       if (data.kind !== "headcount") throw new Error("الباك إند قديم: الصق Code.gs الجديد واعمل New version");
-      h.rows = Array.isArray(data.rows) ? data.rows : []; h.loadedAt = Date.now();
+      h.rows = Array.isArray(data.rows) ? data.rows : []; S.assignOptions = data.assignOptions || null; h.loadedAt = Date.now();
     }).catch(function (e) { h.error = e.message || String(e); toast(h.error); })
       .then(function () { h.loading = false; renderHeadcount(); });
   }
+  function hcIncomplete(r) { return !r.supName || !r.mgrName || !r.zone; }
   function hcFilter(ignoreState) {
     var h = S.hc, q = h.q.trim().toLowerCase();
     return h.rows.filter(function (r) {
       if (h.missing === "no" && r.missing) return false;
       if (h.missing === "yes" && !r.missing) return false;
+      if (h.assign === "incomplete" && !hcIncomplete(r)) return false;
+      if (h.assign === "complete" && hcIncomplete(r)) return false;
       if (!ignoreState) { if (h.state === "open" && r.contractState !== HC_OPEN) return false; if (h.state === "closed" && r.contractState !== HC_CLOSED) return false; }
       if (h.zone && (r.zone || "") !== h.zone) return false;
       if (h.sup && (r.supName || "") !== h.sup) return false;
@@ -750,12 +781,15 @@
     });
   }
   function renderHeadcount() {
-    var h = S.hc, noState = hcFilter(true), shown = hcFilter(false), canMark = S.user && S.user.role !== "Monitoring_Supervisor";
+    var h = S.hc, noState = hcFilter(true), shown = hcFilter(false), canMark = S.user && S.user.role === "Admin", canAssign = canMark;
     var open = noState.filter(function (r) { return r.contractState === HC_OPEN; }).length;
     var closed = noState.filter(function (r) { return r.contractState === HC_CLOSED; }).length;
     var miss = noState.filter(function (r) { return r.missing; }).length;
-    $("hc-kpis").innerHTML = kpiHtml([{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }, { l: "مفقود", v: miss, c: "c-warn" }]);
-    var nf = ["zone", "sup", "mgr", "vehicle", "missing"].filter(function (k) { return h[k]; }).length + (h.state !== "open" ? 1 : 0);
+    var unassigned = noState.filter(function (r) { return r.contractState === HC_OPEN && hcIncomplete(r); }).length;
+    var kp = [{ l: "المعروض", v: shown.length }, { l: "عقد مفتوح", v: open, c: "c-ok" }, { l: "عقد مقفول", v: closed, c: "c-bad" }, { l: "مفقود", v: miss, c: "c-warn" }];
+    if (canAssign) kp.push({ l: "ناقص التسكين", v: unassigned, c: "c-bad" });
+    $("hc-kpis").innerHTML = kpiHtml(kp);
+    var nf = ["zone", "sup", "mgr", "vehicle", "missing", "assign"].filter(function (k) { return h[k]; }).length + (h.state !== "open" ? 1 : 0);
     var badge = $("hc-filter-n"); badge.textContent = nf; badge.classList.toggle("hidden", !nf);
     $("hc-count").textContent = h.loadedAt ? "عرض " + Math.min(h.limit, shown.length) + " من " + shown.length : "";
     if (h.loading && !h.rows.length) { $("hc-list").innerHTML = '<div class="empty">جاري تحميل الهيدكاونت...</div>'; return; }
@@ -764,14 +798,49 @@
     var vis = shown.slice(0, h.limit);
     $("hc-list").innerHTML = vis.map(function (r) {
       var st = r.contractState === HC_OPEN ? '<span class="badge b-ok">' + HC_OPEN + "</span>" : r.contractState === HC_CLOSED ? '<span class="badge b-bad">' + HC_CLOSED + "</span>" : '<span class="badge b-mute">--</span>';
-      var mb = r.missing ? ' <span class="badge b-warn" title="' + esc((r.missingBy || "") + " " + (r.missingAt || "")) + '">مفقود</span>' : "";
+      var mb = (r.missing ? ' <span class="badge b-warn" title="' + esc((r.missingBy || "") + " " + (r.missingAt || "")) + '">مفقود</span>' : "") + (canAssign && hcIncomplete(r) ? ' <span class="badge b-bad">ناقص التسكين</span>' : "");
       return '<article class="card"><div class="row between"><div class="name">' + esc(displayName(r.name)) + ' <span class="sub ltr num">#' + esc(r.id) + "</span></div>" + '<div style="white-space:nowrap">' + st + mb + "</div></div>" +
         '<div class="meta" style="align-items:center"><span>🛵 <b>' + esc(r.supName || "غير مسكن") + "</b></span>" + phonesHtml(r.supPhone) + "<span>🏢 " + esc(r.mgrName || "--") + "</span></div>" +
         '<div class="meta"><span>' + esc(r.zone || "--") + "</span><span>" + esc(r.vehicle || "--") + "</span><span>ينتهي: <b class=\"ltr num\">" + esc(r.endDate || "--") + "</b></span>" + (r.riderStatus ? "<span>" + esc(r.riderStatus) + "</span>" : "") + "</div>" +
         (r.startingPoints ? '<div class="meta"><span>📍 ' + esc(r.startingPoints) + "</span></div>" : "") +
         '<div class="meta"><span>بطاقة: <b class="ltr num">' + esc(r.nid || "--") + "</b></span>" + (r.missing && r.missingBy ? "<span>علّمه: " + esc(r.missingBy) + "</span>" : "") + "</div>" +
-        '<div class="card-foot"><div>' + phonesHtml(r.phone) + "</div>" + (canMark ? '<button class="btn sm" data-act="mark" data-id="' + esc(r.id) + '" data-flag="' + (r.missing ? 0 : 1) + '">' + (r.missing ? "إلغاء المفقود" : "تعليم مفقود") + "</button>" : "") + "</div></article>";
+        '<div class="card-foot"><div>' + phonesHtml(r.phone) + "</div>" + (canAssign ? '<div class="row">' + '<button class="btn sm" data-act="assign" data-id="' + esc(r.id) + '">' + (hcIncomplete(r) ? "تسكين" : "تعديل التسكين") + "</button>" + '<button class="btn sm" data-act="mark" data-id="' + esc(r.id) + '" data-flag="' + (r.missing ? 0 : 1) + '">' + (r.missing ? "إلغاء المفقود" : "تعليم مفقود") + "</button></div>" : "") + "</div></article>";
     }).join("") + (shown.length > vis.length ? '<button class="btn more" data-act="hcmore">عرض المزيد (' + vis.length + " من " + shown.length + ")</button>" : "");
+  }
+  function openAssign(id) {
+    var o = S.assignOptions;
+    if (!o) { toast("بيانات التسكين مش جاهزة، حدّث الهيدكاونت"); return; }
+    var r = S.hc.rows.filter(function (x) { return String(x.id) === String(id); })[0];
+    if (!r) return;
+    var html = '<div class="sub" style="margin-bottom:6px">' + esc(displayName(r.name)) + " • #" + esc(r.id) + "</div>" +
+      '<label class="fl">المشرف *</label><select id="a-sup">' + optHtml(o.supervisors.map(function (x) { return x.name; }), r.supName || "", "اختر المشرف...") + "</select>" +
+      '<label class="fl">مدير المنطقة *</label><select id="a-mgr">' + optHtml(o.managers, r.mgrName || "", "اختر مدير المنطقة...") + "</select>" +
+      '<label class="fl">الزون *</label><select id="a-zone">' + optHtml(o.zones, r.zone || "", "اختر الزون...") + "</select>" +
+      '<div id="a-err" class="err hidden" style="margin-top:10px"></div>' +
+      '<div class="sh-actions"><button class="btn primary" id="a-save">حفظ التسكين</button></div>' +
+      '<div class="sub" style="margin-top:8px">بيتكتب في Data Maping وبينعكس على اللايف والأداء واختيار الشفتات والصلاحيات.</div>';
+    openSheet("تسكين الطيار", html, function () {
+      var autoMgr = !r.mgrName, autoZone = !r.zone;
+      $("a-sup").onchange = function () {
+        var sup = o.supervisors.filter(function (x) { return x.name === $("a-sup").value; })[0];
+        if (!sup) return;
+        if (sup.manager && autoMgr) $("a-mgr").value = sup.manager;
+        if (sup.zone && autoZone) $("a-zone").value = sup.zone;
+      };
+      $("a-mgr").onchange = function () { autoMgr = false; };
+      $("a-zone").onchange = function () { autoZone = false; };
+      $("a-save").onclick = function () {
+        var sup = $("a-sup").value, mgr = $("a-mgr").value, zone = $("a-zone").value, err = $("a-err"), btn = $("a-save");
+        if (!sup || !mgr || !zone) { err.textContent = "لازم تختار المشرف ومدير المنطقة والزون"; err.classList.remove("hidden"); return; }
+        var finish = function (msg) { r.supName = sup; r.mgrName = mgr; r.zone = zone; closeSheet(); S.ss.rows = []; S.ss.days = []; S.ss.loadedAt = 0; renderHeadcount(); toast(msg); };
+        if (S.demo) { finish("تم التسكين (معاينة)"); return; }
+        btn.disabled = true; err.classList.add("hidden");
+        jsonp(S.url, { action: "assign_riders", user: S.auth.user, pin: S.auth.pin, riderIds: String(id), supervisor: sup, manager: mgr, zone: zone }).then(function (res) {
+          if (!res || res.status !== "ok") throw new Error((res && res.message) || "تعذر الحفظ");
+          finish("تم التسكين"); loadHeadcount(true); syncLive(true);
+        }).catch(function (e) { err.textContent = e.message || "خطأ أثناء الحفظ"; err.classList.remove("hidden"); btn.disabled = false; });
+      };
+    });
   }
   function markMissing(id, flag) {
     var row = S.hc.rows.filter(function (r) { return String(r.id) === String(id); })[0];
@@ -786,17 +855,18 @@
     }).catch(function (e) { toast(e.message || "خطأ أثناء الحفظ"); });
   }
   function openHcFilters() {
-    var h = S.hc, rows = h.rows, role = S.user.role;
+    var h = S.hc, rows = h.rows, role = S.user.role, canAdmin = role === "Admin";
     var html = '<label class="fl">حالة العقد</label><select id="h-state">' + optHtml([{ v: "open", t: "عقد مفتوح" }, { v: "closed", t: "عقد مقفول" }], h.state, "كل الحالات") + "</select>" +
       '<label class="fl">الزون</label><select id="h-zone">' + optHtml(uniqSorted(rows.map(function (r) { return r.zone; })), h.zone, "كل الزونات") + "</select>" +
       (role !== "Supervisor" ? '<label class="fl">المشرف</label><select id="h-sup">' + optHtml(uniqSorted(rows.map(function (r) { return r.supName; })), h.sup, "كل المشرفين") + "</select>" : "") +
       (role === "Admin" || role === "Monitoring_Supervisor" ? '<label class="fl">مدير المنطقة</label><select id="h-mgr">' + optHtml(uniqSorted(rows.map(function (r) { return r.mgrName; })), h.mgr, "كل المديرين") + "</select>" : "") +
       '<label class="fl">المركبة</label><select id="h-vehicle">' + optHtml(uniqSorted(rows.map(function (r) { return r.vehicle; })), h.vehicle, "كل المركبات") + "</select>" +
-      '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
+      (canAdmin ? '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
+        '<label class="fl">التسكين</label><select id="h-assign">' + optHtml([{ v: "incomplete", t: "ناقص التسكين (مشرف / مدير / زون)" }, { v: "complete", t: "مسكن بالكامل" }], h.assign, "كل التسكين") + "</select>" : "") +
       '<div class="sh-actions"><button class="btn" id="h-clear">مسح</button><button class="btn primary" id="h-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر الهيدكاونت", html, function () {
-      $("h-apply").onclick = function () { ["state", "zone", "sup", "mgr", "vehicle", "missing"].forEach(function (k) { var el = $("h-" + k); if (el) h[k] = el.value; }); h.limit = PAGE; closeSheet(); renderHeadcount(); };
-      $("h-clear").onclick = function () { h.state = "open"; h.zone = h.sup = h.mgr = h.vehicle = h.missing = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
+      $("h-apply").onclick = function () { ["state", "zone", "sup", "mgr", "vehicle", "missing", "assign"].forEach(function (k) { var el = $("h-" + k); if (el) h[k] = el.value; }); h.limit = PAGE; closeSheet(); renderHeadcount(); };
+      $("h-clear").onclick = function () { h.state = "open"; h.zone = h.sup = h.mgr = h.vehicle = h.missing = h.assign = ""; h.limit = PAGE; closeSheet(); renderHeadcount(); };
     });
   }
 
@@ -967,6 +1037,7 @@
   /* ===================== events ===================== */
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme();
+    setInterval(renderSheetSync, 15000);
     $("login-form").addEventListener("submit", function (e) { e.preventDefault(); login($("lg-user").value.trim(), $("lg-pin").value.trim(), $("lg-remember").checked); });
     $("lg-diag").addEventListener("click", function () { runDiagnostics(); });
     $("btn-refresh").addEventListener("click", function () { refreshActive(true); });
@@ -988,7 +1059,8 @@
     });
     $("hc-list").addEventListener("click", function (e) {
       if (e.target.closest('[data-act="hcmore"]')) { S.hc.limit += PAGE; renderHeadcount(); return; }
-      var m = e.target.closest('[data-act="mark"]'); if (m) markMissing(m.getAttribute("data-id"), m.getAttribute("data-flag") === "1");
+      var m = e.target.closest('[data-act="mark"]'); if (m) { markMissing(m.getAttribute("data-id"), m.getAttribute("data-flag") === "1"); return; }
+      var a = e.target.closest('[data-act="assign"]'); if (a) openAssign(a.getAttribute("data-id"));
     });
     $("ss-list").addEventListener("click", function (e) {
       if (e.target.closest('[data-act="ssmore"]')) { S.ss.limit += PAGE; renderShifts(); return; }
@@ -1012,7 +1084,7 @@
     if (saved && saved.user && saved.pin) { $("lg-user").value = saved.user; $("lg-pin").value = saved.pin; login(saved.user, saved.pin, true); }
   });
 
-  window.TAYAR = { jsonp: jsonp, jsonpScript: jsonpScript, fetchJson: fetchJson, runDiagnostics: runDiagnostics, S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
+  window.TAYAR = { classify: classify, ingestLive: ingestLive, renderSheetSync: renderSheetSync, jsonp: jsonp, jsonpScript: jsonpScript, fetchJson: fetchJson, runDiagnostics: runDiagnostics, S: S, enterDemo: enterDemo, setTab: setTab, renderLive: renderLive, openLiveFilters: openLiveFilters, openSummary: openSummary, openRider: openRider, openHcFilters: openHcFilters, openSsFilters: openSsFilters, closeSheet: closeSheet, renderMore: renderMore };
 })();
 </script>
 </body>
