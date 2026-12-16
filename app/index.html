@@ -294,6 +294,18 @@
           <div id="kpi-live-rate" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div>
           <div id="kpi-live-rate-note" class="text-[9px] t-sub leading-tight"></div>
         </div>
+        <div class="t-card rounded-xl px-2.5 py-1.5 ">
+          <div class="text-[10px] font-bold leading-tight text-emerald-600 dark:text-emerald-400">يعمل</div>
+          <div id="kpi-working" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div>
+        </div>
+        <div class="t-card rounded-xl px-2.5 py-1.5 ">
+          <div class="text-[10px] font-bold leading-tight text-amber-600 dark:text-amber-400">متأخر</div>
+          <div id="kpi-late" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div>
+        </div>
+        <div class="t-card rounded-xl px-2.5 py-1.5 ">
+          <div class="text-[10px] font-bold leading-tight text-sky-600 dark:text-sky-400">راحة</div>
+          <div id="kpi-break" class="ltr-num text-base font-black leading-tight text-sky-600 dark:text-sky-400">0</div>
+        </div>
         <div class="t-card rounded-xl px-2.5 py-1.5">
           <div id="kpi-co-orders-label" class="text-[10px] font-bold t-sub leading-tight">أوردرات الشركة</div>
           <div id="kpi-co-orders" class="ltr-num text-base font-black leading-tight">0</div>
@@ -307,18 +319,6 @@
         <div class="t-card rounded-xl px-2.5 py-1.5 ">
           <div class="text-[10px] font-bold leading-tight t-sub">إجمالي المناديب</div>
           <div id="kpi-total" class="ltr-num text-base font-black leading-tight ">0</div>
-        </div>
-        <div class="t-card rounded-xl px-2.5 py-1.5 ">
-          <div class="text-[10px] font-bold leading-tight text-emerald-600 dark:text-emerald-400">يعمل</div>
-          <div id="kpi-working" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div>
-        </div>
-        <div class="t-card rounded-xl px-2.5 py-1.5 ">
-          <div class="text-[10px] font-bold leading-tight text-amber-600 dark:text-amber-400">متأخر</div>
-          <div id="kpi-late" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div>
-        </div>
-        <div class="t-card rounded-xl px-2.5 py-1.5 ">
-          <div class="text-[10px] font-bold leading-tight text-sky-600 dark:text-sky-400">راحة</div>
-          <div id="kpi-break" class="ltr-num text-base font-black leading-tight text-sky-600 dark:text-sky-400">0</div>
         </div>
         <div class="t-card rounded-xl px-2.5 py-1.5 ">
           <div class="text-[10px] font-bold leading-tight text-rose-600 dark:text-rose-400">مشكلة / بلاغ</div>
@@ -505,7 +505,7 @@
 
         <div class="t-card rounded-2xl p-2.5">
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2">
-            <input id="hc-search" type="text" placeholder="بحث بكود الطيار أو الاسم..." class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
+            <input id="hc-search" type="text" placeholder="بحث بـ ID (أكتر من ID بفاصلة/مسافة) أو الاسم..." class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-zinc-500" />
             <select id="hc-filter-state" class="px-2.5 py-1.5 rounded-xl t-panel text-xs font-bold focus:outline-none">
               <option value="open" selected>عقد مفتوح</option>
               <option value="closed">عقد مقفول</option>
@@ -1228,9 +1228,22 @@
       return !r.supName || !r.mgrName || !r.zone;
     }
 
+    function parseMultiIdQuery(raw) {
+      var s = String(raw || "").trim();
+      if (!s) return { ids: null, text: "" };
+      var tokens = s.split(/[\s,،;|/\\]+/).map(function (t) {
+        return t.trim().replace(/\.0+$/, "");
+      }).filter(Boolean);
+      var numericTokens = tokens.filter(function (t) { return /^\d+$/.test(t); });
+      if (tokens.length > 1 && numericTokens.length === tokens.length) {
+        return { ids: new Set(numericTokens), text: "" };
+      }
+      return { ids: null, text: s.toLowerCase() };
+    }
+
     function hcFilteredRows(ignoreState) {
       const val = (id) => document.getElementById(id)?.value || "";
-      const q = val("hc-search").trim().toLowerCase();
+      const parsedQ = parseMultiIdQuery(val("hc-search"));
       const stF = ignoreState ? "" : val("hc-filter-state");
       const zoneF = msVals("hc-filter-zone");
       const supF = msVals("hc-filter-supervisor");
@@ -1267,9 +1280,12 @@
             if (left < 0 || left > n) return false;
           }
         }
-        if (q) {
+        if (parsedQ.ids) {
+          const normId = String(r.id || "").trim().replace(/\.0+$/, "");
+          if (!parsedQ.ids.has(normId)) return false;
+        } else if (parsedQ.text) {
           const hay = `${r.id} ${r.name}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          if (!hay.includes(parsedQ.text)) return false;
         }
         return true;
       });
