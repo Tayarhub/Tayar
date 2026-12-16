@@ -212,7 +212,7 @@
     <section id="tab-headcount" class="tab hidden">
       <div id="hc-kpis" class="kpis"></div>
       <div class="toolbar">
-        <input id="hc-q" type="search" placeholder="بحث بكود الطيار أو الاسم..." />
+        <input id="hc-q" type="search" placeholder="بحث بـ ID (أكتر من ID بفاصلة/مسافة) أو الاسم..." />
         <button id="hc-filter-btn" class="btn">⚙️ فلتر<span id="hc-filter-n" class="n hidden"></span></button>
       </div>
       <div id="hc-count" class="sub count"></div>
@@ -644,8 +644,11 @@
     var ordChip = fullRole && coOrders !== null ? { l: "أوردرات الشركة", v: coOrders.toLocaleString("en-US"), s: "ملغاة " + (coDec === null ? "--" : coDec) } : { l: fullRole ? "أوردرات المناديب" : "أوردرات فريقك", v: dSum.toLocaleString("en-US") };
     var utrChip = fullRole && coUtr !== null ? { l: "UTR الشركة", v: coUtr, s: "Companies_Live" } : { l: fullRole ? "UTR (متوسط)" : "UTR فريقك", v: uN ? (uSum / uN).toFixed(2) : "0" };
     $("live-kpis").innerHTML = kpiHtml([
-      { l: "المناديب", v: n }, { l: "نسبة اللايف", v: rate + "%", c: "c-ok", s: rateSub }, ordChip, utrChip,
-      { l: "يعمل", v: c.working, c: "c-ok" }, { l: "متأخر", v: c.late, c: "c-warn" }, { l: "راحة", v: c["break"], c: "c-info" }, { l: "مشكلة", v: c.issue, c: "c-bad" },
+      { l: "نسبة اللايف", v: rate + "%", c: "c-ok", s: rateSub },
+      { l: "يعمل", v: c.working, c: "c-ok" }, { l: "متأخر", v: c.late, c: "c-warn" }, { l: "راحة", v: c["break"], c: "c-info" },
+      ordChip, utrChip,
+      { l: "إجمالي المناديب", v: n },
+      { l: "مشكلة", v: c.issue, c: "c-bad" },
       { l: "شفت < 8س", v: c.short, c: "c-warn" }, { l: "بريك > 30د", v: c.lb, c: "c-bad" }, { l: "محفظة 2000+", v: c.wh, c: "c-bad" },
       { l: "معاهم أوردر", v: c.ord, c: "c-info" }, { l: "ساعات مجدول / فعلي", v: fmtHM(c.sched) + " / " + fmtHM(c.worked) },
     ]);
@@ -817,8 +820,20 @@
       .then(function () { h.loading = false; renderHeadcount(); });
   }
   function hcIncomplete(r) { return !r.supName || !r.mgrName || !r.zone; }
+  function parseMultiIdQuery(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return { ids: null, text: "" };
+    var tokens = s.split(/[\s,،;|/\\]+/).map(function (t) {
+      return t.trim().replace(/\.0+$/, "");
+    }).filter(Boolean);
+    var numericTokens = tokens.filter(function (t) { return /^\d+$/.test(t); });
+    if (tokens.length > 1 && numericTokens.length === tokens.length) {
+      return { ids: new Set(numericTokens), text: "" };
+    }
+    return { ids: null, text: s.toLowerCase() };
+  }
   function hcFilter(ignoreState) {
-    var h = S.hc, q = h.q.trim().toLowerCase(), today = todayDayNum(), fromN = parseDayNum(h.expFrom), toN = parseDayNum(h.expTo);
+    var h = S.hc, parsedQ = parseMultiIdQuery(h.q), today = todayDayNum(), fromN = parseDayNum(h.expFrom), toN = parseDayNum(h.expTo);
     var out = h.rows.filter(function (r) {
       if (h.missing === "no" && r.missing) return false;
       if (h.missing === "yes" && !r.missing) return false;
@@ -837,7 +852,12 @@
         else if (h.exp === "range") { if (fromN !== null && endN < fromN) return false; if (toN !== null && endN > toN) return false; }
         else { var nn = parseInt(h.exp, 10); if (left < 0 || left > nn) return false; }
       }
-      if (q && (r.id + " " + r.name).toLowerCase().indexOf(q) === -1) return false;
+      if (parsedQ.ids) {
+        var normId = String(r.id || "").trim().replace(/\.0+$/, "");
+        if (!parsedQ.ids.has(normId)) return false;
+      } else if (parsedQ.text) {
+        if ((r.id + " " + r.name).toLowerCase().indexOf(parsedQ.text) === -1) return false;
+      }
       return true;
     });
     if (h.exp) out.sort(function (x, y) { return (parseDayNum(x.endDate) || 0) - (parseDayNum(y.endDate) || 0); });
