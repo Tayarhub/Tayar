@@ -40,7 +40,6 @@
   .num { font-variant-numeric: tabular-nums; }
   button, input, select, textarea { font: inherit; color: inherit; }
 
-  /* login */
   .login { align-items: center; justify-content: center; padding: 20px; }
   .login-card { width: 100%; max-width: 380px; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 24px 20px; }
   .logo { display: inline-block; background: var(--brand); color: var(--brand-text); font-weight: 900; font-size: 28px; padding: 4px 18px; border-radius: 16px; letter-spacing: -.5px; }
@@ -64,7 +63,6 @@
   .btn .n { position: absolute; top: -6px; inset-inline-start: -6px; background: var(--bad); color: #fff; border-radius: 99px; min-width: 18px; height: 18px; font-size: 10px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
   .icon-btn { border: 0; background: var(--panel); width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer; }
 
-  /* shell */
   .topbar { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; background: var(--card); border-bottom: 1px solid var(--border); }
   .tb-main { flex: 1; min-width: 0; }
   .title { font-weight: 900; font-size: 17px; }
@@ -77,7 +75,6 @@
   .bottom-nav button.active::before { content: ""; position: absolute; top: 0; width: 30px; height: 3px; border-radius: 0 0 4px 4px; background: var(--brand); }
   .dot { position: absolute; top: 3px; inset-inline-start: calc(50% + 6px); background: var(--bad); color: #fff; border-radius: 99px; font-size: 10px; min-width: 17px; padding: 0 4px; text-align: center; font-weight: 800; }
 
-  /* kpis / toolbar */
   .kpis { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: none; }
   .kpis::-webkit-scrollbar { display: none; }
   .kpi { flex: 0 0 auto; min-width: 76px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 5px 10px; }
@@ -89,7 +86,6 @@
   .toolbar input { flex: 1; min-width: 0; }
   .count { margin: 0 2px 6px; }
 
-  /* cards */
   .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
   .row { display: flex; align-items: center; gap: 6px; }
   .wrap { flex-wrap: wrap; }
@@ -112,7 +108,6 @@
   .phones { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
   .phones .num { font-size: 12px; font-weight: 700; }
 
-  /* shift days */
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
   .day { border-radius: 8px; padding: 3px 0; text-align: center; font-size: 10px; line-height: 1.25; background: var(--panel); color: var(--sub); }
   .day b { display: block; font-weight: 800; }
@@ -123,7 +118,6 @@
   .day-list { margin-top: 8px; font-size: 12px; border-top: 1px dashed var(--border); padding-top: 6px; }
   .day-list div { display: flex; justify-content: space-between; padding: 2px 0; }
 
-  /* sheet */
   .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 40; display: none; }
   .backdrop.show { display: block; }
   .sheet { position: fixed; inset-inline: 0; bottom: 0; max-height: 90vh; max-height: 90dvh; background: var(--card); border-radius: 20px 20px 0 0; z-index: 41; transform: translateY(105%); transition: transform .22s ease; display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
@@ -160,7 +154,6 @@
 </head>
 <body>
 
-<!-- ============ LOGIN ============ -->
 <div id="login" class="screen login">
   <div class="login-card">
     <div class="head">
@@ -182,7 +175,6 @@
   </div>
 </div>
 
-<!-- ============ APP ============ -->
 <div id="app" class="screen hidden">
   <header class="topbar">
     <div class="tb-main">
@@ -195,7 +187,6 @@
   <main id="content">
     <div id="ptr" class="ptr">اسحب للتحديث</div>
 
-    <!-- LIVE -->
     <section id="tab-live" class="tab">
       <div id="live-banner"></div>
       <div id="live-kpis" class="kpis"></div>
@@ -208,7 +199,6 @@
       <div id="live-list"></div>
     </section>
 
-    <!-- SHIFTS -->
     <section id="tab-shifts" class="tab hidden">
       <div id="ss-kpis" class="kpis"></div>
       <div class="toolbar">
@@ -219,7 +209,6 @@
       <div id="ss-list"></div>
     </section>
 
-    <!-- HEADCOUNT -->
     <section id="tab-headcount" class="tab hidden">
       <div id="hc-kpis" class="kpis"></div>
       <div class="toolbar">
@@ -230,7 +219,6 @@
       <div id="hc-list"></div>
     </section>
 
-    <!-- MORE -->
     <section id="tab-more" class="tab hidden"></section>
   </main>
 
@@ -242,7 +230,6 @@
   </nav>
 </div>
 
-<!-- ============ SHEET ============ -->
 <div id="backdrop" class="backdrop"></div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true">
   <div class="grab"></div>
@@ -255,12 +242,11 @@
 (function () {
   "use strict";
 
-  /* ===================== config ===================== */
   var DEFAULT_URL = "https://script.google.com/macros/s/AKfycbxPs2N6NBPIQkwGHtd1SOBygEVs48o3Sm4GX7S5RrlOOzFvYAZnpvQgdQNSLekH-rMB/exec";
   var KEYS = { creds: "tayar_m_creds_v1", url: "tayar_m_url_v1", theme: "tayar_m_theme_v1" };
   var THRESHOLDS = { walletRed: 2000, walletAmber: 1000, shiftMinHours: 8, breakMaxMin: 30 };
   var PAGE = 40;
-  var ROLE_LABELS = { Admin: "إدمن عام", Monitoring_Supervisor: "مشرف متابعة", Area_Manager: "مدير منطقة", Supervisor: "مشرف تشغيل" };
+  var ROLE_LABELS = { Admin: "إدمن عام", Monitoring_Supervisor: "مشرف متابعة", Regional_Manager: "مدير إقليمي", Area_Manager: "مدير منطقة", Supervisor: "مشرف تشغيل" };
   var WD_SHORT = ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"];
   var WD_LONG = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   var FU_STATUSES = ["تم التواصل", "في الطريق", "تأخر مبرر", "مشكلة مركبة / تطبيق", "يحتاج تدخل فوري"];
@@ -279,7 +265,6 @@
     ss: { rows: [], days: [], from: "", to: "", syncedAt: "", loadedAt: 0, loading: false, error: "", q: "", sel: "", dayPick: [], mode: "any", minH: "", excluded: 0, zone: [], sup: [], mgr: [], limit: PAGE, open: {} },
   };
 
-  /* ===================== utils ===================== */
   function $(id) { return document.getElementById(id); }
   function esc(v) {
     return String(v === undefined || v === null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -352,7 +337,6 @@
     return codes.map(function (c, i) { return { code: c, status: (sts[i] || "").replace(/_/g, " "), time: hhmm(tms[i] || "") || (tms[i] || "") }; });
   }
 
-  /* ===================== theme ===================== */
   function applyTheme() {
     var saved = lsGet(KEYS.theme);
     var dark = saved ? saved === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -366,7 +350,6 @@
     lsSet(KEYS.theme, dark ? "light" : "dark"); applyTheme(); renderMore();
   }
 
-  /* ===================== transport: script (JSONP) ثم fetch احتياطي ===================== */
   function jsonpScript(url, params) {
     return new Promise(function (resolve, reject) {
       if (!url || url.indexOf("https://script.google.com/") !== 0) { reject(new Error("رابط الباك إند غير صحيح")); return; }
@@ -436,7 +419,6 @@
       });
   }
 
-  /* ===================== sheet (bottom) ===================== */
   var sheetOpen = false;
   function openSheet(title, html, mount) {
     $("sh-title").textContent = title; $("sh-body").innerHTML = html;
@@ -494,8 +476,15 @@
   function todayDayNum() { var n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000; }
   function contractDaysLeft(r) { var d = parseDayNum(r.endDate); return d === null ? null : d - todayDayNum(); }
   function uniqSorted(arr) { return Array.from(new Set(arr.filter(Boolean))).sort(function (a, b) { return String(a).localeCompare(String(b), "ar"); }); }
+  function supsForSelectedMgrs(pairs, selectedMgrs) {
+    if (!selectedMgrs || !selectedMgrs.length) {
+      return uniqSorted((pairs || []).map(function (p) { return p.sup; }));
+    }
+    var set = {};
+    selectedMgrs.forEach(function (m) { set[m] = true; });
+    return uniqSorted((pairs || []).filter(function (p) { return set[p.mgr || ""]; }).map(function (p) { return p.sup; }));
+  }
 
-  /* ===================== login / session ===================== */
   function showLogin(msg) {
     $("app").classList.add("hidden"); $("login").classList.remove("hidden");
     var e = $("login-err"); if (msg) { e.textContent = msg; e.classList.remove("hidden"); } else e.classList.add("hidden");
@@ -582,7 +571,6 @@
     else if (S.tab === "shifts") loadShifts(true);
   }
 
-  /* ===================== tabs ===================== */
   var TITLES = { live: "المتابعة الحية", shifts: "اختيار الشفتات", headcount: "الهيدكاونت", more: "المزيد" };
   function setTab(name) {
     S.tab = name;
@@ -595,7 +583,6 @@
     if (name === "more") renderMore();
   }
 
-  /* ===================== LIVE ===================== */
   function liveItems() {
     return S.rows.map(function (row) {
       var id = String(row[0] || "").trim();
@@ -646,12 +633,12 @@
     var role = S.user ? S.user.role : "";
     var rate = n ? (((c.working + c.late + c["break"]) / n) * 100).toFixed(1) : "0.0", rateSub = role === "Admin" || role === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
     var cp = S.company ? toNum(S.company["Active Workers %"]) : null;
-    if ((role === "Admin" || role === "Monitoring_Supervisor") && cp !== null) {
+    if ((role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager") && cp !== null) {
       rate = String(cp); rateSub = "Companies_Live" + (S.company["Active Workers"] && S.company["Total Workers"] ? " " + S.company["Active Workers"] + "/" + S.company["Total Workers"] : "");
     }
     var dSum = 0, uSum = 0, uN = 0;
     items.forEach(function (it) { var dv = toNum(it.row[13]); if (dv !== null) dSum += dv; var uv = toNum(it.row[12]); if (uv !== null) { uSum += uv; uN++; } });
-    var fullRole = role === "Admin" || role === "Monitoring_Supervisor", co = S.company;
+    var fullRole = role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager", co = S.company;
     var coOrders = co ? toNum(co["Orders Accepted"]) : null, coUtr = co ? toNum(co["UTR"]) : null;
     var coDec = co ? toNum(co["Orders Declined"]) : null;
     var ordChip = fullRole && coOrders !== null ? { l: "أوردرات الشركة", v: coOrders.toLocaleString("en-US"), s: "ملغاة " + (coDec === null ? "--" : coDec) } : { l: fullRole ? "أوردرات المناديب" : "أوردرات فريقك", v: dSum.toLocaleString("en-US") };
@@ -689,21 +676,40 @@
       '<div class="card-foot"><div>' + phonesHtml(r[2]) + '</div><button class="btn sm" data-act="detail">تفاصيل ومتابعة</button></div></article>';
   }
 
-  /* ---- live filters sheet ---- */
   function openLiveFilters() {
     var items = liveItems(), role = S.user.role, f = S.live;
     var zones = uniqSorted(items.map(function (i) { return String(i.row[4] || "").trim(); }));
     var mgrs = uniqSorted(items.map(function (i) { return i.a.mgrName && i.a.mgrName !== "--" ? i.a.mgrName : ""; }));
-    var sups = uniqSorted(items.map(function (i) { return i.a.supName && i.a.supName !== "غير مسكن" ? i.a.supName : ""; }));
+    var supPairs = items
+      .filter(function (i) { return i.a.supName && i.a.supName !== "غير مسكن"; })
+      .map(function (i) { return { sup: i.a.supName, mgr: i.a.mgrName && i.a.mgrName !== "--" ? i.a.mgrName : "" }; });
+    var sups = supsForSelectedMgrs(supPairs, f.mgr);
     var html = msBlockHtml("f-status", "الحالة", [{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" }], f.status) +
       msBlockHtml("f-flag", "تنبيهات (أي واحد منهم)", [{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag) +
       msBlockHtml("f-zone", "الزون", zones, f.zone) +
-      (role === "Admin" || role === "Monitoring_Supervisor" ? msBlockHtml("f-mgr", "مدير المنطقة", mgrs, f.mgr) : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("f-mgr", "مدير المنطقة", mgrs, f.mgr) : "") +
       (role !== "Supervisor" ? msBlockHtml("f-sup", "المشرف", sups, f.sup) : "") +
       '<label class="fl">الترتيب</label><select id="f-sort">' + optHtml([{ v: "status", t: "المشاكل والمتأخرين أولاً" }, { v: "wallet", t: "الأعلى محفظة" }, { v: "shift", t: "أقل مدة شفت" }, { v: "break", t: "أطول بريك" }], f.sort, "الافتراضي") + "</select>" +
       '<div class="sh-actions"><button class="btn" id="f-clear">مسح</button><button class="btn primary" id="f-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر اللايف", html, function () {
       msBlockWire($("sh-body"));
+      var fMgrEl = $("f-mgr");
+      if (fMgrEl) {
+        fMgrEl.addEventListener("change", function () {
+          var pickedMgrs = msBlockRead("f-mgr");
+          var nextSups = supsForSelectedMgrs(supPairs, pickedMgrs);
+          var allowed = {};
+          nextSups.forEach(function (x) { allowed[x] = true; });
+          var kept = msBlockRead("f-sup").filter(function (x) { return allowed[x]; });
+          var supWrap = $("f-sup");
+          if (supWrap) {
+            var tempDiv = document.createElement("div");
+            tempDiv.innerHTML = msBlockHtml("f-sup", "المشرف", nextSups, kept);
+            supWrap.replaceWith(tempDiv.firstChild);
+            msBlockWire($("sh-body"));
+          }
+        });
+      }
       $("f-apply").onclick = function () {
         ["status", "flag", "zone", "mgr", "sup"].forEach(function (k) { if ($("f-" + k)) S.live[k] = msBlockRead("f-" + k); });
         S.live.sort = $("f-sort").value;
@@ -713,7 +719,6 @@
     });
   }
 
-  /* ---- live summary sheet ---- */
   function aggregate(items, keyFn) {
     var map = {};
     items.forEach(function (it) {
@@ -740,7 +745,7 @@
   function openSummary() {
     var role = S.user.role, modes = [["zone", "الزون"]];
     if (role !== "Supervisor") modes.push(["sup", "المشرف"]);
-    if (role === "Admin" || role === "Monitoring_Supervisor") modes.push(["mgr", "المدير"]);
+    if (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager") modes.push(["mgr", "المدير"]);
     var cur = "zone";
     function draw() {
       $("sh-body").innerHTML = '<div class="seg">' + modes.map(function (m) { return '<button data-m="' + m[0] + '" class="' + (m[0] === cur ? "active" : "") + '">' + m[1] + "</button>"; }).join("") + "</div>" + summaryHtml(cur);
@@ -749,7 +754,6 @@
     openSheet("ملخص الأرقام (حسب الفلاتر الحالية)", "", draw);
   }
 
-  /* ---- rider detail + followup ---- */
   function openRider(id) {
     var it = liveItems().filter(function (x) { return x.id === id; })[0];
     if (!it) return;
@@ -788,7 +792,6 @@
     });
   }
 
-  /* ===================== HEADCOUNT ===================== */
   function demoHeadcount() {
     var all = [
       { id: "788099", name: "Said Ragab Said Youssef _COURIER FOR DELIVERY", nid: "29901011234567", phone: "+201158883850", zone: "Tagammoa", supName: "ابو عمار", supPhone: "01001234567", mgrName: "Golden_Elbahrawy", mgrPhone: "01007654321", vehicle: "Bike", startingPoints: "Tagamoa 1 sp", endDate: "2027-03-01", contractState: HC_OPEN, riderStatus: "نشط" },
@@ -796,6 +799,7 @@
       { id: "2001001", name: "New Rider Without Team _COURIER FOR DELIVERY", nid: "30201011234567", phone: "+201000000001", zone: "", supName: "", supPhone: "", mgrName: "", mgrPhone: "", vehicle: "Bike", startingPoints: "Nasr city sp", endDate: "2027-12-11", contractState: HC_OPEN, riderStatus: "" },
       { id: "1382240", name: "Rabea Naser Abdelbaset _COURIER FOR DELIVERY", nid: "29801011234567", phone: "+201110486833", zone: "Tagammoa", supName: "ابو عمار", supPhone: "01001234567", mgrName: "Golden_Elbahrawy", mgrPhone: "01007654321", vehicle: "E-Bike", startingPoints: "Hybrid fleet tagmmoa auc, Tagamoa 1 sp", endDate: "2026-12-31", contractState: HC_CLOSED, riderStatus: "موقوف" },
     ];
+    if (S.user && S.user.role === "Regional_Manager") return all.filter(function (r) { return r.mgrName === "F16"; });
     return S.user && S.user.role === "Supervisor" ? all.filter(function (r) { return r.supName === "ابو عمار"; }) : all;
   }
   function loadHeadcount(force) {
@@ -917,18 +921,37 @@
   function openHcFilters() {
     var h = S.hc, rows = h.rows, role = S.user.role, canAdmin = role === "Admin";
     var col = function (fn) { return uniqSorted(rows.map(fn)); };
+    var supPairs = rows.filter(function (r) { return r.supName; }).map(function (r) { return { sup: r.supName, mgr: r.mgrName || "" }; });
+    var initialSups = supsForSelectedMgrs(supPairs, h.mgr);
     var html = '<label class="fl">حالة العقد</label><select id="h-state">' + optHtml([{ v: "open", t: "عقد مفتوح" }, { v: "closed", t: "عقد مقفول" }], h.state, "كل الحالات") + "</select>" +
       '<label class="fl">انتهاء العقد</label><select id="h-exp">' + optHtml([{ v: "expired", t: "منتهي" }, { v: "7", t: "ينتهي خلال 7 أيام" }, { v: "15", t: "ينتهي خلال 15 يوم" }, { v: "30", t: "ينتهي خلال 30 يوم" }, { v: "60", t: "ينتهي خلال 60 يوم" }, { v: "90", t: "ينتهي خلال 90 يوم" }, { v: "range", t: "فترة محددة..." }], h.exp, "كل العقود") + "</select>" +
       '<div id="h-exp-range" class="' + (h.exp === "range" ? "" : "hidden") + '"><div class="grid2"><div><label class="fl">من</label><input id="h-exp-from" type="date" value="' + esc(h.expFrom) + '" /></div><div><label class="fl">إلى</label><input id="h-exp-to" type="date" value="' + esc(h.expTo) + '" /></div></div></div>' +
       msBlockHtml("h-zone", "الزون", col(function (r) { return r.zone; }), h.zone) +
-      (role !== "Supervisor" ? msBlockHtml("h-sup", "المشرف", col(function (r) { return r.supName; }), h.sup) : "") +
-      (role === "Admin" || role === "Monitoring_Supervisor" ? msBlockHtml("h-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), h.mgr) : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("h-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), h.mgr) : "") +
+      (role !== "Supervisor" ? msBlockHtml("h-sup", "المشرف", initialSups, h.sup) : "") +
       msBlockHtml("h-vehicle", "المركبة", col(function (r) { return r.vehicle; }), h.vehicle) +
       (canAdmin ? '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
         '<label class="fl">التسكين</label><select id="h-assign">' + optHtml([{ v: "incomplete", t: "ناقص التسكين (مشرف / مدير / زون)" }, { v: "complete", t: "مسكن بالكامل" }], h.assign, "كل التسكين") + "</select>" : "") +
       '<div class="sh-actions"><button class="btn" id="h-clear">مسح</button><button class="btn primary" id="h-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر الهيدكاونت", html, function () {
       msBlockWire($("sh-body"));
+      var hMgrEl = $("h-mgr");
+      if (hMgrEl) {
+        hMgrEl.addEventListener("change", function () {
+          var pickedMgrs = msBlockRead("h-mgr");
+          var nextSups = supsForSelectedMgrs(supPairs, pickedMgrs);
+          var allowed = {};
+          nextSups.forEach(function (x) { allowed[x] = true; });
+          var kept = msBlockRead("h-sup").filter(function (x) { return allowed[x]; });
+          var supWrap = $("h-sup");
+          if (supWrap) {
+            var tempDiv = document.createElement("div");
+            tempDiv.innerHTML = msBlockHtml("h-sup", "المشرف", nextSups, kept);
+            supWrap.replaceWith(tempDiv.firstChild);
+            msBlockWire($("sh-body"));
+          }
+        });
+      }
       $("h-exp").onchange = function () { $("h-exp-range").classList.toggle("hidden", $("h-exp").value !== "range"); };
       $("h-apply").onclick = function () {
         h.state = $("h-state").value; h.exp = $("h-exp").value; h.expFrom = $("h-exp-from").value; h.expTo = $("h-exp-to").value;
@@ -941,7 +964,6 @@
     });
   }
 
-  /* ===================== SHIFTS ===================== */
   function demoShifts() {
     var days = ["2026-12-13", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19"];
     var sh = function (d, s, e, h) { return { d: d, s: s, e: e, h: h, t: "Application" }; };
@@ -950,6 +972,7 @@
       { id: "1346321", name: "Mohammed Ahmed Mohamed _COURIER FOR DELIVERY_BC", zone: "Heliopolis", supName: "امجد رضا", mgrName: "F16", phone: "01012345678", days: 0, hours: 0, shifts: [] },
       { id: "1563857", name: "Mohamed Ahmed Abdulfattah _COURIER FOR DELIVERY", zone: "Tagammoa", supName: "محمد شطه", mgrName: "Tayar_shata", phone: "01012345678", days: 5, hours: 40, shifts: days.slice(0, 5).map(function (d) { return sh(d, "10:00", "18:00", 8); }) },
     ];
+    if (S.user && S.user.role === "Regional_Manager") return { days: days, rows: all.filter(function (r) { return r.mgrName === "F16"; }) };
     return { days: days, rows: S.user && S.user.role === "Supervisor" ? all.filter(function (r) { return r.supName === "ابو عمار"; }) : all };
   }
   function loadShifts(force) {
@@ -1045,16 +1068,35 @@
     var s = S.ss, rows = s.rows, role = S.user.role;
     var dayOpts = s.days.map(function (d) { var p = dayParts(d); return { v: d, t: p.long + " " + p.dm }; });
     var col = function (fn) { return uniqSorted(rows.map(fn)); };
+    var supPairs = rows.filter(function (r) { return r.supName; }).map(function (r) { return { sup: r.supName, mgr: r.mgrName || "" }; });
+    var initialSups = supsForSelectedMgrs(supPairs, s.mgr);
     var html = '<label class="fl">الاختيار</label><select id="s-sel">' + optHtml([{ v: "none", t: "لم يختاروا شفتات" }, { v: "some", t: "اختاروا (يوم أو أكتر)" }, { v: "1-2", t: "اختاروا 1 إلى 2 يوم" }, { v: "3-4", t: "اختاروا 3 إلى 4 أيام" }, { v: "5+", t: "اختاروا 5 أيام أو أكتر" }], s.sel, "كل المناديب") + "</select>" +
       '<label class="fl">ساعات أقل من</label><input id="s-minh" type="number" min="0" inputmode="numeric" placeholder="مثلاً 30" value="' + esc(s.minH) + '" />' +
       msBlockHtml("s-day", "الأيام", dayOpts, s.dayPick) +
       '<label class="fl">معنى الأيام المختارة</label><select id="s-mode"><option value="any"' + (s.mode === "any" ? " selected" : "") + '>اختاروا أي يوم منهم</option><option value="all"' + (s.mode === "all" ? " selected" : "") + '>اختاروا كل الأيام دي</option><option value="none"' + (s.mode === "none" ? " selected" : "") + ">لم يختاروا أي يوم منهم</option></select>" +
       msBlockHtml("s-zone", "الزون", col(function (r) { return r.zone; }), s.zone) +
-      (role !== "Supervisor" ? msBlockHtml("s-sup", "المشرف", col(function (r) { return r.supName; }), s.sup) : "") +
-      (role === "Admin" || role === "Monitoring_Supervisor" ? msBlockHtml("s-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), s.mgr) : "") +
+      (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("s-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), s.mgr) : "") +
+      (role !== "Supervisor" ? msBlockHtml("s-sup", "المشرف", initialSups, s.sup) : "") +
       '<div class="sh-actions"><button class="btn" id="s-clear">مسح</button><button class="btn primary" id="s-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر اختيار الشفتات", html, function () {
       msBlockWire($("sh-body"));
+      var sMgrEl = $("s-mgr");
+      if (sMgrEl) {
+        sMgrEl.addEventListener("change", function () {
+          var pickedMgrs = msBlockRead("s-mgr");
+          var nextSups = supsForSelectedMgrs(supPairs, pickedMgrs);
+          var allowed = {};
+          nextSups.forEach(function (x) { allowed[x] = true; });
+          var kept = msBlockRead("s-sup").filter(function (x) { return allowed[x]; });
+          var supWrap = $("s-sup");
+          if (supWrap) {
+            var tempDiv = document.createElement("div");
+            tempDiv.innerHTML = msBlockHtml("s-sup", "المشرف", nextSups, kept);
+            supWrap.replaceWith(tempDiv.firstChild);
+            msBlockWire($("sh-body"));
+          }
+        });
+      }
       $("s-apply").onclick = function () {
         s.sel = $("s-sel").value; s.minH = $("s-minh").value.trim(); s.mode = $("s-mode").value; s.dayPick = msBlockRead("s-day");
         ["zone", "sup", "mgr"].forEach(function (k) { if ($("s-" + k)) s[k] = msBlockRead("s-" + k); });
@@ -1064,7 +1106,6 @@
     });
   }
 
-  /* ===================== MORE ===================== */
   var installEvt = null;
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installEvt = e; if (S.tab === "more") renderMore(); });
   function renderMore() {
@@ -1087,7 +1128,6 @@
     if ($("m-url-save")) $("m-url-save").onclick = function () { var v = $("m-url").value.trim(); if (v.indexOf("https://script.google.com/") !== 0) { toast("الرابط لازم يبدأ بـ https://script.google.com/"); return; } S.url = v; lsSet(KEYS.url, v); toast("تم حفظ الرابط"); };
   }
 
-  /* ===================== demo ===================== */
   function demoRow(id, name, zone, st, reason, start, end, worked, bc, bt, wallet, oc, os, ot) {
     var r = new Array(29).fill(""); r[0] = id; r[1] = name; r[2] = "+2010" + id.slice(-7); r[4] = zone; r[5] = "sp"; r[6] = "Bike"; r[7] = start; r[8] = end; r[9] = st; r[10] = reason; r[12] = "2.4";
     r[15] = worked; r[18] = bc; r[19] = bt; r[20] = wallet; r[26] = oc || ""; r[27] = os || ""; r[28] = ot || ""; return r;
@@ -1101,7 +1141,7 @@
       team: { managers: [], supervisors: [] },
       assignments: { "1000001": mk("ابو عمار", "Golden_Elbahrawy"), "1000002": mk("ابو عمار", "Golden_Elbahrawy"), "1000003": mk("محمد شطه", "Tayar_shata"), "1000004": mk("امجد رضا", "F16") },
       followups: {},
-      company: role === "Admin" || role === "Monitoring_Supervisor" ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394" } : null,
+      company: role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394" } : null,
       rows: [
         demoRow("1000001", "Mohamed Ahmed _COURIER FOR DELIVERY", "Tagammoa north", "break", "Issue::DispatchCourierRe", "14:00", "21:00", "11:01:17", 3, "01:15:00", 2579.79, "HF_EG390194743531057152, HF_EG390194743531057999", "near_pickup, accepted", "19:45, 19:50"),
         demoRow("1000002", "Islam Ali _COURIER FOR DELIVERY_BC", "Heliopolis", "working", "", "19:50", "2:00", "00:53:00", 0, "00:00:00", 1077.71),
@@ -1109,12 +1149,11 @@
         demoRow("1000004", "Hamada Mohamed Sayed", "Madinaty", "working", "", "09:30", "17:30", "02:10:00", 0, "00:00:00", 350.5, "HF_EG390194743531057001", "accepted", "20:01"),
       ],
     };
-    var picked = role === "Supervisor" ? { "1": 1, "2": 1 } : role === "Area_Manager" ? { "1": 1, "2": 1, "3": 1 } : null;
+    var picked = role === "Supervisor" ? { "1": 1, "2": 1 } : role === "Area_Manager" ? { "1": 1, "2": 1, "3": 1 } : role === "Regional_Manager" ? { "4": 1 } : null;
     if (picked) data.rows = data.rows.filter(function (r) { return picked[Number(r[0]) - 1000000]; });
     ingestLive(data); showApp(); setTab("live");
   }
 
-  /* ===================== events ===================== */
   document.addEventListener("DOMContentLoaded", function () {
     applyTheme();
     setInterval(renderSheetSync, 15000);
@@ -1148,7 +1187,6 @@
       var card = e.target.closest('[data-act="toggle"]'); if (card) { var id = card.getAttribute("data-id"); S.ss.open[id] = !S.ss.open[id]; renderShifts(); }
     });
 
-    // pull to refresh
     var main = $("content"), ptr = $("ptr"), startY = null, dy = 0;
     main.addEventListener("touchstart", function (e) { startY = main.scrollTop <= 0 && !sheetOpen ? e.touches[0].clientY : null; dy = 0; }, { passive: true });
     main.addEventListener("touchmove", function (e) {
