@@ -212,7 +212,7 @@
     <section id="tab-headcount" class="tab hidden">
       <div id="hc-kpis" class="kpis"></div>
       <div class="toolbar">
-        <input id="hc-q" type="search" placeholder="بحث بـ ID (أكتر من ID بفاصلة/مسافة) أو الاسم..." />
+        <input id="hc-q" type="search" placeholder="بحث بـ ID (أكتر من ID) أو الاسم أو التليفون أو البطاقة..." />
         <button id="hc-filter-btn" class="btn">⚙️ فلتر<span id="hc-filter-n" class="n hidden"></span></button>
       </div>
       <div id="hc-count" class="sub count"></div>
@@ -820,20 +820,27 @@
       .then(function () { h.loading = false; renderHeadcount(); });
   }
   function hcIncomplete(r) { return !r.supName || !r.mgrName || !r.zone; }
+  function normalizeDigitsSearch(val) {
+    return String(val === undefined || val === null ? "" : val)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/\D/g, "");
+  }
   function parseMultiIdQuery(raw) {
     var s = String(raw || "").trim();
-    if (!s) return { ids: null, text: "" };
+    if (!s) return { ids: null, text: "", digits: "" };
     var tokens = s.split(/[\s,،;|/\\]+/).map(function (t) {
       return t.trim().replace(/\.0+$/, "");
     }).filter(Boolean);
     var numericTokens = tokens.filter(function (t) { return /^\d+$/.test(t); });
+    var normalizedDigits = normalizeDigitsSearch(s);
     if (tokens.length > 1 && numericTokens.length === tokens.length) {
-      return { ids: new Set(numericTokens), text: "" };
+      return { ids: new Set(numericTokens), text: "", digits: "" };
     }
-    return { ids: null, text: s.toLowerCase() };
+    return { ids: null, text: s.toLowerCase(), digits: normalizedDigits };
   }
   function hcFilter(ignoreState) {
-    var h = S.hc, parsedQ = parseMultiIdQuery(h.q), today = todayDayNum(), fromN = parseDayNum(h.expFrom), toN = parseDayNum(h.expTo);
+    var h = S.hc, rawQ = String(h.q || "").trim(), parsedQ = parseMultiIdQuery(rawQ), today = todayDayNum(), fromN = parseDayNum(h.expFrom), toN = parseDayNum(h.expTo);
     var out = h.rows.filter(function (r) {
       if (h.missing === "no" && r.missing) return false;
       if (h.missing === "yes" && !r.missing) return false;
@@ -855,8 +862,18 @@
       if (parsedQ.ids) {
         var normId = String(r.id || "").trim().replace(/\.0+$/, "");
         if (!parsedQ.ids.has(normId)) return false;
-      } else if (parsedQ.text) {
-        if ((r.id + " " + r.name).toLowerCase().indexOf(parsedQ.text) === -1) return false;
+      } else if (rawQ) {
+        var textHay = (r.id + " " + r.name + " " + (r.phone || "") + " " + (r.nid || "")).toLowerCase();
+        var textMatch = parsedQ.text && textHay.indexOf(parsedQ.text) !== -1;
+        var phoneDigits = normalizeDigitsSearch(r.phone || "");
+        var nidDigits = normalizeDigitsSearch(r.nid || "");
+        var idDigits = normalizeDigitsSearch(r.id || "");
+        var digitsMatch =
+          parsedQ.digits &&
+          (phoneDigits.indexOf(parsedQ.digits) !== -1 ||
+            nidDigits.indexOf(parsedQ.digits) !== -1 ||
+            idDigits.indexOf(parsedQ.digits) !== -1);
+        if (!textMatch && !digitsMatch) return false;
       }
       return true;
     });
