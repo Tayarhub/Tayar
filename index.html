@@ -638,11 +638,11 @@
     }
     var dSum = 0, uSum = 0, uN = 0;
     items.forEach(function (it) { var dv = toNum(it.row[13]); if (dv !== null) dSum += dv; var uv = toNum(it.row[12]); if (uv !== null) { uSum += uv; uN++; } });
-    var fullRole = role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager", co = S.company;
+    var fullRole = role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor", co = S.company;
     var coOrders = co ? toNum(co["Orders Accepted"]) : null, coUtr = co ? toNum(co["UTR"]) : null;
     var coDec = co ? toNum(co["Orders Declined"]) : null;
-    var ordChip = fullRole && coOrders !== null ? { l: "أوردرات الشركة", v: coOrders.toLocaleString("en-US"), s: "ملغاة " + (coDec === null ? "--" : coDec) } : { l: fullRole ? "أوردرات المناديب" : "أوردرات فريقك", v: dSum.toLocaleString("en-US") };
-    var utrChip = fullRole && coUtr !== null ? { l: "UTR الشركة", v: coUtr, s: "Companies_Live" } : { l: fullRole ? "UTR (متوسط)" : "UTR فريقك", v: uN ? (uSum / uN).toFixed(2) : "0" };
+    var ordChip = fullRole && coOrders !== null ? { l: "أوردرات الشركة", v: coOrders.toLocaleString("en-US"), s: "ملغاة " + (coDec === null ? "--" : coDec) } : { l: role === "Regional_Manager" ? "أوردرات إقليمك" : "أوردرات فريقك", v: dSum.toLocaleString("en-US") };
+    var utrChip = fullRole && coUtr !== null ? { l: "UTR الشركة", v: coUtr, s: "Companies_Live" } : { l: role === "Regional_Manager" ? "UTR إقليمك" : "UTR فريقك", v: uN ? (uSum / uN).toFixed(2) : "0" };
     $("live-kpis").innerHTML = kpiHtml([
       { l: "نسبة اللايف", v: rate + "%", c: "c-ok", s: rateSub },
       { l: "يعمل", v: c.working, c: "c-ok" }, { l: "متأخر", v: c.late, c: "c-warn" }, { l: "راحة", v: c["break"], c: "c-info" },
