@@ -246,7 +246,7 @@
   var KEYS = { creds: "tayar_m_creds_v1", url: "tayar_m_url_v1", theme: "tayar_m_theme_v1" };
   var THRESHOLDS = { walletRed: 2000, walletAmber: 1000, shiftMinHours: 8, breakMaxMin: 30 };
   var PAGE = 40;
-  var ROLE_LABELS = { Admin: "إدمن عام", Monitoring_Supervisor: "مشرف متابعة", Regional_Manager: "مدير إقليمي", Area_Manager: "مدير منطقة", Supervisor: "مشرف تشغيل" };
+  var ROLE_LABELS = { Admin: "إدمن عام", Admin_View: "إدمن عرض فقط", Monitoring_Supervisor: "مشرف متابعة", Regional_Manager: "مدير إقليمي", Area_Manager: "مدير منطقة", Supervisor: "مشرف تشغيل" };
   var WD_SHORT = ["أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت"];
   var WD_LONG = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   var FU_STATUSES = ["تم التواصل", "في الطريق", "تأخر مبرر", "مشكلة مركبة / تطبيق", "يحتاج تدخل فوري"];
@@ -543,7 +543,7 @@
     var age = S.liveAgeSec + Math.round((Date.now() - S.liveAgeAt) / 1000), mins = Math.floor(age / 60);
     var hhmm = String(S.liveSyncedAt).slice(11, 16), stale = age > 300;
     $("tb-sub").textContent = base + " • الشيت " + hhmm + (mins < 1 ? " (الآن)" : " (من " + mins + " د)") + (stale ? " ⚠️" : "");
-    if (banner) banner.innerHTML = stale ? '<div class="banner">⚠️ بيانات اللايف قديمة: آخر تحديث للشيت من ' + mins + " دقيقة (" + hhmm + "). اتأكد إن سكريبت Tampermonkey شغال.</div>" : "";
+    if (banner) banner.innerHTML = stale ? '<div class="banner">⚠️ بيانات اللايف قديمة: آخر تحديث للشيت من ' + mins + " دقيقة (" + hhmm + ")</div>" : "";
   }
   function updateSub() { renderSheetSync(); }
 
@@ -631,14 +631,14 @@
       if (it.mt.sched !== null) c.sched += it.mt.sched; if (it.mt.worked !== null) c.worked += it.mt.worked;
     });
     var role = S.user ? S.user.role : "";
-    var rate = n ? (((c.working + c.late + c["break"]) / n) * 100).toFixed(1) : "0.0", rateSub = role === "Admin" || role === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
+    var rate = n ? (((c.working + c.late + c["break"]) / n) * 100).toFixed(1) : "0.0", rateSub = role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
     var cp = S.company ? toNum(S.company["Active Workers %"]) : null;
-    if ((role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager") && cp !== null) {
+    if ((role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager") && cp !== null) {
       rate = String(cp); rateSub = "Companies_Live" + (S.company["Active Workers"] && S.company["Total Workers"] ? " " + S.company["Active Workers"] + "/" + S.company["Total Workers"] : "");
     }
     var dSum = 0, uSum = 0, uN = 0;
     items.forEach(function (it) { var dv = toNum(it.row[13]); if (dv !== null) dSum += dv; var uv = toNum(it.row[12]); if (uv !== null) { uSum += uv; uN++; } });
-    var fullRole = role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager", co = S.company;
+    var fullRole = role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager", co = S.company;
     var coOrders = co ? toNum(co["Orders Accepted"]) : null, coUtr = co ? toNum(co["UTR"]) : null;
     var coDec = co ? toNum(co["Orders Declined"]) : null;
     var ordChip = fullRole && coOrders !== null ? { l: "أوردرات الشركة", v: coOrders.toLocaleString("en-US"), s: "ملغاة " + (coDec === null ? "--" : coDec) } : { l: fullRole ? "أوردرات المناديب" : "أوردرات فريقك", v: dSum.toLocaleString("en-US") };
@@ -690,7 +690,7 @@
     var html = msBlockHtml("f-status", "الحالة", [{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" }], f.status) +
       msBlockHtml("f-flag", "تنبيهات (أي واحد منهم)", [{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag) +
       msBlockHtml("f-zone", "الزون", zones, f.zone) +
-      (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("f-mgr", "مدير المنطقة", mgrs, f.mgr) : "") +
+      (role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("f-mgr", "مدير المنطقة", mgrs, f.mgr) : "") +
       (role !== "Supervisor" ? msBlockHtml("f-sup", "المشرف", sups, f.sup) : "") +
       '<label class="fl">الترتيب</label><select id="f-sort">' + optHtml([{ v: "status", t: "المشاكل والمتأخرين أولاً" }, { v: "wallet", t: "الأعلى محفظة" }, { v: "shift", t: "أقل مدة شفت" }, { v: "break", t: "أطول بريك" }], f.sort, "الافتراضي") + "</select>" +
       '<div class="sh-actions"><button class="btn" id="f-clear">مسح</button><button class="btn primary" id="f-apply" style="width:auto">تطبيق</button></div>';
@@ -748,7 +748,7 @@
   function openSummary() {
     var role = S.user.role, modes = [["zone", "الزون"]];
     if (role !== "Supervisor") modes.push(["sup", "المشرف"]);
-    if (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager") modes.push(["mgr", "المدير"]);
+    if (role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager") modes.push(["mgr", "المدير"]);
     var cur = "zone";
     function draw() {
       $("sh-body").innerHTML = '<div class="seg">' + modes.map(function (m) { return '<button data-m="' + m[0] + '" class="' + (m[0] === cur ? "active" : "") + '">' + m[1] + "</button>"; }).join("") + "</div>" + summaryHtml(cur);
@@ -964,7 +964,7 @@
       '<label class="fl">انتهاء العقد</label><select id="h-exp">' + optHtml([{ v: "expired", t: "منتهي" }, { v: "7", t: "ينتهي خلال 7 أيام" }, { v: "15", t: "ينتهي خلال 15 يوم" }, { v: "30", t: "ينتهي خلال 30 يوم" }, { v: "60", t: "ينتهي خلال 60 يوم" }, { v: "90", t: "ينتهي خلال 90 يوم" }, { v: "range", t: "فترة محددة..." }], h.exp, "كل العقود") + "</select>" +
       '<div id="h-exp-range" class="' + (h.exp === "range" ? "" : "hidden") + '"><div class="grid2"><div><label class="fl">من</label><input id="h-exp-from" type="date" value="' + esc(h.expFrom) + '" /></div><div><label class="fl">إلى</label><input id="h-exp-to" type="date" value="' + esc(h.expTo) + '" /></div></div></div>' +
       msBlockHtml("h-zone", "الزون", col(function (r) { return r.zone; }), h.zone) +
-      (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("h-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), h.mgr) : "") +
+      (role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("h-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), h.mgr) : "") +
       (role !== "Supervisor" ? msBlockHtml("h-sup", "المشرف", initialSups, h.sup) : "") +
       msBlockHtml("h-vehicle", "المركبة", col(function (r) { return r.vehicle; }), h.vehicle) +
       (canAdmin ? '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
@@ -1112,7 +1112,7 @@
       msBlockHtml("s-day", "الأيام", dayOpts, s.dayPick) +
       '<label class="fl">معنى الأيام المختارة</label><select id="s-mode"><option value="any"' + (s.mode === "any" ? " selected" : "") + '>اختاروا أي يوم منهم</option><option value="all"' + (s.mode === "all" ? " selected" : "") + '>اختاروا كل الأيام دي</option><option value="none"' + (s.mode === "none" ? " selected" : "") + ">لم يختاروا أي يوم منهم</option></select>" +
       msBlockHtml("s-zone", "الزون", col(function (r) { return r.zone; }), s.zone) +
-      (role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("s-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), s.mgr) : "") +
+      (role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("s-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), s.mgr) : "") +
       (role !== "Supervisor" ? msBlockHtml("s-sup", "المشرف", initialSups, s.sup) : "") +
       '<div class="sh-actions"><button class="btn" id="s-clear">مسح</button><button class="btn primary" id="s-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر اختيار الشفتات", html, function () {
@@ -1154,7 +1154,6 @@
       '<div class="card"><div class="row between"><div><b>آخر مزامنة للايف</b><div class="sub num">' + esc(S.lastSync || "--") + '</div></div><button class="btn sm" id="m-sync">تحديث الآن</button></div></div>' +
       '<div class="card"><div class="row between"><b>المظهر</b><button class="btn sm" id="m-theme">' + (dark ? "☀️ نهاري" : "🌙 ليلي") + "</button></div></div>" +
       (!standalone ? '<div class="card"><b>تثبيت التطبيق</b><div class="sub" style="margin:4px 0 8px">' + (isIOS ? "من متصفح Safari: اضغط زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»." : installEvt ? "ثبّت التطبيق على الشاشة الرئيسية عشان يفتح بملء الشاشة." : "من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».") + "</div>" + (installEvt ? '<button class="btn sm" id="m-install">تثبيت</button>' : "") + "</div>" : "") +
-      (S.user.role === "Admin" ? '<div class="card"><b>رابط الباك إند (Web App)</b><input id="m-url" class="ltr" style="margin:6px 0" value="' + esc(S.url) + '" /><button class="btn sm" id="m-url-save">حفظ الرابط</button></div>' : "") +
       '<div class="card"><button class="btn" id="m-logout" style="width:100%;color:var(--bad)">تسجيل الخروج</button></div>' +
       '<div class="sub" style="text-align:center">tayar mobile 1.0' + (S.demo ? " • وضع المعاينة" : "") + "</div>";
     $("tab-more").innerHTML = html;
@@ -1162,7 +1161,6 @@
     $("m-theme").onclick = toggleTheme;
     $("m-logout").onclick = logout;
     if ($("m-install")) $("m-install").onclick = function () { if (installEvt) { installEvt.prompt(); installEvt = null; } };
-    if ($("m-url-save")) $("m-url-save").onclick = function () { var v = $("m-url").value.trim(); if (v.indexOf("https://script.google.com/") !== 0) { toast("الرابط لازم يبدأ بـ https://script.google.com/"); return; } S.url = v; lsSet(KEYS.url, v); toast("تم حفظ الرابط"); };
   }
 
   function demoRow(id, name, zone, st, reason, start, end, worked, bc, bt, wallet, oc, os, ot) {
@@ -1178,7 +1176,7 @@
       team: { managers: [], supervisors: [] },
       assignments: { "1000001": mk("ابو عمار", "Golden_Elbahrawy"), "1000002": mk("ابو عمار", "Golden_Elbahrawy"), "1000003": mk("محمد شطه", "Tayar_shata"), "1000004": mk("امجد رضا", "F16") },
       followups: {},
-      company: role === "Admin" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394" } : null,
+      company: role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394" } : null,
       rows: [
         demoRow("1000001", "Mohamed Ahmed _COURIER FOR DELIVERY", "Tagammoa north", "break", "Issue::DispatchCourierRe", "14:00", "21:00", "11:01:17", 3, "01:15:00", 2579.79, "HF_EG390194743531057152, HF_EG390194743531057999", "near_pickup, accepted", "19:45, 19:50"),
         demoRow("1000002", "Islam Ali _COURIER FOR DELIVERY_BC", "Heliopolis", "working", "", "19:50", "2:00", "00:53:00", 0, "00:00:00", 1077.71),
