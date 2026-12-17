@@ -2353,7 +2353,7 @@
           const uv = toNumber(r[12]); if (uv !== null) { uSum += uv; uN += 1; }
         });
         const co = state.company;
-        const fullRole = liveRole === "Admin" || liveRole === "Admin_View" || liveRole === "Monitoring_Supervisor" || liveRole === "Regional_Manager";
+        const fullRole = liveRole === "Admin" || liveRole === "Admin_View" || liveRole === "Monitoring_Supervisor";
         const coOrders = co ? toNumber(co["Orders Accepted"]) : null;
         const coUtr = co ? toNumber(co["UTR"]) : null;
         const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
@@ -2363,7 +2363,7 @@
           const dec = toNumber(co["Orders Declined"]);
           setT("kpi-co-orders-note", dec !== null ? `Companies_Live • ملغاة ${dec}` : "Companies_Live");
         } else {
-          setT("kpi-co-orders-label", fullRole ? "أوردرات المناديب" : "أوردرات فريقك");
+          setT("kpi-co-orders-label", liveRole === "Regional_Manager" ? "أوردرات إقليمك" : "أوردرات فريقك");
           setT("kpi-co-orders", dSum.toLocaleString("en-US"));
           setT("kpi-co-orders-note", "مجموع أوردرات الطيارين");
         }
@@ -2372,7 +2372,7 @@
           setT("kpi-co-utr", coUtr);
           setT("kpi-co-utr-note", "Companies_Live");
         } else {
-          setT("kpi-co-utr-label", fullRole ? "UTR (متوسط)" : "UTR فريقك");
+          setT("kpi-co-utr-label", liveRole === "Regional_Manager" ? "UTR إقليمك" : "UTR فريقك");
           setT("kpi-co-utr", uN ? (uSum / uN).toFixed(2) : "0");
           setT("kpi-co-utr-note", "متوسط المناديب");
         }
