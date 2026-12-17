@@ -173,19 +173,6 @@
           <span id="login-submit-text">تسجيل الدخول والمزامنة</span>
         </button>
       </form>
-
-      <!-- Hidden by default in Production; enabled only when toggled -->
-      <div id="login-demo-box" class="hidden pt-4 border-t t-border space-y-2">
-        <div class="text-[11px] font-extrabold t-sub">معاينة صلاحيات تجريبية (وضع الاختبار):</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" data-quick-role="Admin" class="role-switch-btn px-3 py-2 rounded-xl text-xs font-bold t-panel cursor-pointer">👑 إدمن عام</button>
-          <button type="button" data-quick-role="Admin_View" class="role-switch-btn px-3 py-2 rounded-xl text-xs font-bold t-panel cursor-pointer">🔎 إدمن عرض فقط</button>
-          <button type="button" data-quick-role="Monitoring_Supervisor" class="role-switch-btn px-3 py-2 rounded-xl text-xs font-bold t-panel cursor-pointer">👁️ مشرف متابعة</button>
-          <button type="button" data-quick-role="Regional_Manager" class="role-switch-btn px-3 py-2 rounded-xl text-xs font-bold t-panel cursor-pointer">🌐 مدير إقليمي</button>
-          <button type="button" data-quick-role="Area_Manager" class="role-switch-btn px-3 py-2 rounded-xl text-xs font-bold t-panel cursor-pointer">🏢 مدير منطقة</button>
-          <button type="button" data-quick-role="Supervisor" class="role-switch-btn px-3 py-2 rounded-xl text-xs font-bold t-panel cursor-pointer">🛵 مشرف تشغيل</button>
-        </div>
-      </div>
     </div>
   </div>
 
@@ -282,22 +269,9 @@
     <!-- Main Content Area -->
     <main class="flex-1 min-w-0 p-3 sm:p-4 space-y-3 custom-scroll">
 
-      <!-- Optional Quick Role Preview Bar -->
-      <div id="quick-role-preview-bar" class="hidden t-card rounded-2xl p-3 flex items-center justify-between gap-2 flex-wrap">
-        <span class="text-xs font-extrabold t-sub">وضع معاينة الصلاحيات:</span>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" data-quick-role="Admin" class="role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel cursor-pointer">إدمن عام</button>
-          <button type="button" data-quick-role="Admin_View" class="role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel cursor-pointer">إدمن عرض فقط</button>
-          <button type="button" data-quick-role="Monitoring_Supervisor" class="role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel cursor-pointer">مشرف متابعة</button>
-          <button type="button" data-quick-role="Regional_Manager" class="role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel cursor-pointer">مدير إقليمي</button>
-          <button type="button" data-quick-role="Area_Manager" class="role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel cursor-pointer">مدير منطقة</button>
-          <button type="button" data-quick-role="Supervisor" class="role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel cursor-pointer">مشرف تشغيل</button>
-        </div>
-      </div>
-
       <div id="stale-banner" class="hidden rounded-xl px-3 py-2 text-xs font-bold bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/30"></div>
 
-      <!-- KPI Summary (compact) - اللايف بس -->
+      <!-- KPI Summary (compact) -->
       <section id="kpi-strip" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-[repeat(15,minmax(0,1fr))] gap-1.5">
         <div class="t-card rounded-xl px-2.5 py-1.5">
           <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 leading-tight">نسبة اللايف</div>
@@ -309,7 +283,10 @@
           <div id="kpi-working" class="ltr-num text-base font-black leading-tight text-emerald-600 dark:text-emerald-400">0</div>
         </div>
         <div class="t-card rounded-xl px-2.5 py-1.5">
-          <div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">متأخر</div>
+          <div class="flex items-center justify-between gap-1">
+            <div class="text-[10px] font-bold text-amber-600 dark:text-amber-400 leading-tight">متأخر</div>
+            <button id="kpi-late-sort-btn" type="button" title="ترتيب المتأخرين أولاً" class="px-1.5 py-0.5 rounded-md t-panel text-[10px] font-black text-amber-600 dark:text-amber-400 hover:opacity-80 transition cursor-pointer ltr-num">⇅</button>
+          </div>
           <div id="kpi-late" class="ltr-num text-base font-black leading-tight text-amber-600 dark:text-amber-400">0</div>
         </div>
         <div class="t-card rounded-xl px-2.5 py-1.5">
@@ -384,6 +361,9 @@
             <div class="flex items-center gap-2 flex-wrap">
               <button id="reset-filters-btn" type="button" class="px-3 py-1.5 rounded-xl t-panel text-xs font-bold hover:opacity-85 transition cursor-pointer">
                 إعادة ضبط الفلاتر
+              </button>
+              <button id="toolbar-late-sort-btn" type="button" class="px-3 py-1.5 rounded-xl t-panel text-xs font-bold hover:opacity-85 transition cursor-pointer">
+                ⇅ متأخر أولاً
               </button>
               <span id="visible-rows-counter" class="text-xs font-bold t-sub">عرض 0 من 0</span>
             </div>
@@ -797,16 +777,21 @@
       activeTab: "live",
       inspectedRiderId: null,
       headcount: { rows: [], loadedAt: 0, loading: false, error: "", limit: 200 },
+      shiftSel: newShiftSelState(),
+      assignIds: [],
       company: null,
       assignOptions: null,
       hcSelected: new Set(),
-      assignIds: [],
-      shiftSel: newShiftSelState(),
-      syncTimer: null,
+      hcVisible: [],
+      liveSyncedAt: "",
+      liveAgeSec: null,
+      liveAgeAt: Date.now(),
       lastLiveFetchAt: 0,
+      syncTimer: null,
+      lateSortMode: "none",
       webAppUrl: resolvedWebAppUrl,
       sheetName: localStorage.getItem(KEYS.sheet) || DEFAULT_SHEET_NAME,
-      showDemoBar: localStorage.getItem(KEYS.showDemoBar) === "true",
+      showDemoBar: false,
       soundEnabled: localStorage.getItem(KEYS.sound) !== "false",
     };
 
@@ -871,22 +856,6 @@
     function updateSoundButtonUI() {
       const btn = document.getElementById("sound-toggle-btn");
       if (btn) btn.textContent = state.soundEnabled ? "🔊" : "🔇";
-    }
-
-    function updateQuickRolePreviewBarUI() {
-      const bar = document.getElementById("quick-role-preview-bar");
-      const loginDemoBox = document.getElementById("login-demo-box");
-      if (bar) bar.classList.toggle("hidden", !state.showDemoBar);
-      if (loginDemoBox) loginDemoBox.classList.toggle("hidden", !state.showDemoBar);
-
-      const curRole = state.currentUser?.role || "";
-      document.querySelectorAll(".role-switch-btn").forEach((btn) => {
-        const btnRole = btn.getAttribute("data-quick-role");
-        const isActive = state.isDemoMode && btnRole === curRole;
-        btn.className = isActive
-          ? "role-switch-btn px-3 py-1.5 rounded-xl text-xs font-extrabold btn-brand shadow-sm transition cursor-pointer"
-          : "role-switch-btn px-3 py-1.5 rounded-xl text-xs font-bold t-panel hover:opacity-85 transition cursor-pointer";
-      });
     }
 
     const THRESHOLDS = { walletRed: 2000, walletAmber: 1000, shiftMinHours: 8, breakMaxMin: 30 };
@@ -1024,13 +993,9 @@
       return codes.map((code, i) => {
         const st = (statuses[i] || "").replace(/_/g, " ");
         const tm = (times[i] || "").match(/(\d{1,2}:\d{2})(?::\d{2})?\s*$/);
-        return `
-          <div class="leading-tight mb-0.5">
-            <div class="ltr-num font-bold text-[11px] whitespace-nowrap">${escHtml(code)}</div>
-            <div class="text-[11px] whitespace-nowrap">
-              <span class="inline-block px-1.5 py-0.5 rounded-md font-extrabold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30">${escHtml(st) || "--"}</span>
-              <span class="ltr-num t-sub">${tm ? tm[1] : escHtml(times[i] || "")}</span>
-            </div>
+        return `<div class="mb-0.5 last:mb-0 leading-tight">
+            <span class="ltr-num font-extrabold">${escHtml(code)}</span>
+            ${(st || tm) ? `<div class="text-[10px] t-sub">${escHtml(st)}${st && tm ? " · " : ""}${tm ? `<span class="ltr-num">${escHtml(tm[1])}</span>` : ""}</div>` : ""}
           </div>`;
       }).join("");
     }
@@ -1085,15 +1050,13 @@
           <div class="text-xs font-black">${title}</div>
           <div class="overflow-x-auto custom-scroll">
             <table class="w-full min-w-[820px] text-right border-collapse text-xs">
-              <thead>
-                <tr class="t-panel border-b t-border text-[11px] font-black t-sub">
-                  <th class="py-2 px-3">الاسم</th><th class="py-2 px-3">طيارين</th><th class="py-2 px-3">يعمل</th>
-                  <th class="py-2 px-3">متأخر</th><th class="py-2 px-3">راحة</th>
-                  <th class="py-2 px-3">ساعات مجدول</th><th class="py-2 px-3">ساعات فعلي</th>
-                  <th class="py-2 px-3">شفت &lt; 8س</th><th class="py-2 px-3">بريك &gt; 30د</th>
-                  <th class="py-2 px-3">محفظة (إجمالي)</th><th class="py-2 px-3">محفظة 2000+</th>
-                </tr>
-              </thead>
+              <thead><tr class="t-panel border-b t-border text-[11px] font-black t-sub">
+                <th class="py-2 px-3">الاسم</th><th class="py-2 px-3">طيارين</th><th class="py-2 px-3">يعمل</th>
+                <th class="py-2 px-3">متأخر</th><th class="py-2 px-3">راحة</th>
+                <th class="py-2 px-3">ساعات مجدول</th><th class="py-2 px-3">ساعات فعلي</th>
+                <th class="py-2 px-3">شفت &lt; 8س</th><th class="py-2 px-3">بريك &gt; 30د</th>
+                <th class="py-2 px-3">محفظة (إجمالي)</th><th class="py-2 px-3">محفظة 2000+</th>
+              </tr></thead>
               <tbody class="divide-y t-border">
                 ${groups.map((g) => rowHtml(g, false)).join("")}
                 ${groups.length > 1 ? rowHtml(sum, true) : ""}
@@ -1125,7 +1088,7 @@
         { id: "1346321", name: "Mohammed Ahmed Mohamed", nid: "30001011234567", phone: "+201112931301", zone: "Heliopolis", supName: "امجد رضا", mgrName: "F16", vehicle: "Bicycle", startingPoints: "Heliopolis nesting sp", endDate: "2027-01-15", contractState: HC_OPEN, riderStatus: "نشط" },
         { id: "1382240", name: "Rabea Naser Abdelbaset", nid: "29801011234567", phone: "+201110486833", zone: "Tagammoa", supName: "ابو عمار", mgrName: "Golden_Elbahrawy", vehicle: "E-Bike", startingPoints: "Hybrid fleet tagmmoa auc, Tagamoa 1 sp", endDate: "2026-12-31", contractState: HC_CLOSED, riderStatus: "موقوف" },
         { id: "2001001", name: "New Rider Without Team _COURIER FOR DELIVERY", nid: "30201011234567", phone: "+201000000001", zone: "", supName: "", mgrName: "", vehicle: "Bike", startingPoints: "Nasr city sp", endDate: "2027-12-11", contractState: HC_OPEN, riderStatus: "" },
-        { id: "1563857", name: "Mohamed Ahmed Abdulfattah", nid: "30101011234567", phone: "+201096487160", zone: "Tagammoa", supName: "محمد شطه", mgrName: "Tayar_shata", vehicle: "Bike", startingPoints: "Tagammoa 1 sp", endDate: "2027-06-30", contractState: HC_OPEN, riderStatus: "نشط" },
+        { id: "1563857", name: "Mohamed Ahmed Abdulfattah", nid: "30101011234567", phone: "+201096487160", zone: "Tagammoa", supName: "محمد شطه", mgrName: "Tayar_shata", vehicle: "Bike", startingPoints: "Tagamoa 1 sp", endDate: "2027-06-30", contractState: HC_OPEN, riderStatus: "نشط" },
       ];
       const role = state.currentUser?.role;
       const withPhones = (arr) => arr.map((r) => Object.assign({ supPhone: "01001234567", mgrPhone: "01007654321" }, r));
@@ -1368,14 +1331,13 @@
           ? `<td class="py-1.5 px-2.5"><input type="checkbox" data-hc-sel="${escHtml(r.id)}" class="cursor-pointer" ${state.hcSelected.has(String(r.id)) ? "checked" : ""} /></td>`
           : "";
         return `
-          <tr class="hover:bg-zinc-500/5 transition align-top ${r.missing ? "bg-amber-500/5" : ""}">
+          <tr class="hover:bg-zinc-500/5 transition">
             ${selCell}
             <td class="py-1.5 px-2.5 leading-tight">
-              <div class="whitespace-nowrap"><span class="font-extrabold" title="${escHtml(r.name)}">${escHtml(displayName(r.name)) || "--"}</span> <span class="ltr-num text-[11px] t-sub font-bold">#${escHtml(r.id)}</span></div>
-              <div class="text-[11px] t-sub flex items-center flex-wrap gap-x-3 gap-y-0.5">
-                <span class="inline-flex items-center gap-1.5 whitespace-nowrap">🛵 <span class="font-bold">${escHtml(r.supName) || "غير مسكن"}</span>${contactIconsHtml(r.supPhone)}</span>
-                <span class="whitespace-nowrap">🏢 ${escHtml(r.mgrName) || "--"}</span>
-              </div>
+              <div class="font-extrabold whitespace-nowrap" title="${escHtml(r.name)}">${escHtml(displayName(r.name)) || "--"}</div>
+              <div class="ltr-num text-[11px] t-sub font-bold whitespace-nowrap">#${escHtml(r.id)}</div>
+              ${role === "Supervisor" ? "" : `<div class="text-[11px] t-sub whitespace-nowrap">🛵 ${escHtml(r.supName) || "غير مسكن"}${r.supPhone ? " · " + contactIconsHtml(r.supPhone) : ""}</div>`}
+              ${(role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager") ? `<div class="text-[11px] t-sub whitespace-nowrap">🏢 ${escHtml(r.mgrName) || "--"}${r.mgrPhone ? " · " + contactIconsHtml(r.mgrPhone) : ""}</div>` : ""}
             </td>
             <td class="py-1.5 px-2.5 whitespace-nowrap">${contactIconsHtml(r.phone) || "--"}</td>
             <td class="py-1.5 px-2.5 ltr-num whitespace-nowrap">${escHtml(r.nid) || "--"}</td>
@@ -2179,11 +2141,6 @@
       const badge = document.getElementById("role-badge");
       if (badge) badge.textContent = ROLE_LABELS[role] || role;
 
-      if (role !== "Admin" && state.showDemoBar) {
-        state.showDemoBar = false;
-        localStorage.setItem(KEYS.showDemoBar, "false");
-      }
-
       const userNameEl = document.getElementById("current-user-name");
       const userMetaEl = document.getElementById("current-user-meta");
       if (userNameEl) userNameEl.textContent = state.currentUser.name || state.currentUser.code;
@@ -2218,7 +2175,6 @@
 
       populateFilterOptions();
       applyFiltersAndRender();
-      updateQuickRolePreviewBarUI();
     }
 
     function populateFilterOptions() {
@@ -2316,26 +2272,80 @@
         matched.push(row);
       });
 
+      const lateSecOf = (row) => {
+        const direct = toNumber(row[17]);
+        if (direct !== null) return direct;
+        const mins = hmsToMinutes(row[16]);
+        return mins === null ? 0 : mins * 60;
+      };
+      const statusRankOf = (row) => {
+        const k = classifyStatus(String(row[9] || "").trim(), String(row[10] || "").trim()).key;
+        if (state.lateSortMode === "late_first") {
+          return k === "late" ? 0 : k === "issue" ? 1 : 2;
+        }
+        if (state.lateSortMode === "late_last") {
+          return k === "late" ? 2 : 0;
+        }
+        return 0;
+      };
+      if (state.lateSortMode !== "none") {
+        matched.sort((a, b) => {
+          const ra = statusRankOf(a);
+          const rb = statusRankOf(b);
+          if (ra !== rb) return ra - rb;
+          return lateSecOf(b) - lateSecOf(a);
+        });
+      }
+
+      const kpiLateBtn = document.getElementById("kpi-late-sort-btn");
+      const tbLateBtn = document.getElementById("toolbar-late-sort-btn");
+      const lateBtnLabel =
+        state.lateSortMode === "late_first"
+          ? "↓ متأخر أولاً"
+          : state.lateSortMode === "late_last"
+          ? "↑ متأخر أخيراً"
+          : "⇅ متأخر أولاً";
+      if (kpiLateBtn) {
+        kpiLateBtn.textContent =
+          state.lateSortMode === "late_first" ? "↓" : state.lateSortMode === "late_last" ? "↑" : "⇅";
+        kpiLateBtn.classList.toggle("ring-1", state.lateSortMode !== "none");
+        kpiLateBtn.classList.toggle("ring-amber-500", state.lateSortMode !== "none");
+      }
+      if (tbLateBtn) {
+        tbLateBtn.textContent = lateBtnLabel;
+        tbLateBtn.classList.toggle("btn-brand", state.lateSortMode !== "none");
+        tbLateBtn.classList.toggle("t-panel", state.lateSortMode === "none");
+      }
+
       state.filteredRows = matched;
 
       const fuCount = Object.keys(state.followups || {}).length;
       const activeLiveCount = cWorking + cLate + cBreak;
       const liveRatePct = cTotal > 0 ? ((activeLiveCount / cTotal) * 100).toFixed(1) : "0.0";
+      const scopedActiveCount = matched.filter((r) => {
+        const k = classifyStatus(String(r[9] || "").trim(), String(r[10] || "").trim()).key;
+        return k === "working" || k === "late" || k === "break";
+      }).length;
+      const scopedLiveRatePct = matched.length > 0 ? ((scopedActiveCount / matched.length) * 100).toFixed(1) : "0.0";
 
       document.getElementById("kpi-total").textContent = cTotal;
       const liveRole = state.currentUser?.role || "";
       const companyPct = state.company ? toNumber(state.company["Active Workers %"]) : null;
       const rateEl = document.getElementById("kpi-live-rate");
       const rateNote = document.getElementById("kpi-live-rate-note");
-      if ((liveRole === "Admin" || liveRole === "Admin_View" || liveRole === "Monitoring_Supervisor" || liveRole === "Regional_Manager") && companyPct !== null) {
+      const fullCompanyRole = liveRole === "Admin" || liveRole === "Admin_View" || liveRole === "Monitoring_Supervisor";
+      if (fullCompanyRole && companyPct !== null) {
         rateEl.textContent = `${companyPct}%`;
         const snap = String(state.company["Snapshot At"] || "").slice(11, 16);
         const act = state.company["Active Workers"];
         const tot = state.company["Total Workers"];
         if (rateNote) rateNote.textContent = `Companies_Live${act && tot ? ` ${act}/${tot}` : ""}${snap ? ` · ${snap}` : ""}`;
+      } else if (liveRole === "Regional_Manager") {
+        rateEl.textContent = `${scopedLiveRatePct}%`;
+        if (rateNote) rateNote.textContent = "إقليمك / نطاقك";
       } else {
         rateEl.textContent = `${liveRatePct}%`;
-        if (rateNote) rateNote.textContent = liveRole === "Admin" || liveRole === "Admin_View" || liveRole === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
+        if (rateNote) rateNote.textContent = fullCompanyRole ? "محسوبة" : "فريقك";
       }
       document.getElementById("kpi-working").textContent = cWorking;
       document.getElementById("kpi-late").textContent = cLate;
@@ -2431,9 +2441,10 @@
           <div class="ltr-num text-[10px] t-sub font-semibold leading-tight">فعلي: ${fmtHM(mt.worked)}</div>`;
         const breakCell = mt.brkMin === null
           ? `<span class="t-sub">--</span>`
-          : `<span class="ltr-num inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${mt.longBreak ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30" : ""}">${Math.round(mt.brkMin)} د${mt.longBreak ? " ⚠️" : ""}</span>
-             <div class="ltr-num text-[11px] t-sub font-semibold">عدد: ${mt.brkCount === null ? "--" : mt.brkCount}</div>`;
-        const walletCell = `<span class="ltr-num inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${walletBadgeClass(mt.walletLevel)}">${fmtMoney(mt.wallet)}</span>`;
+          : `<span class="ltr-num inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${mt.longBreak ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30" : "t-panel"}">${Math.round(mt.brkMin)} د${mt.brkCount ? ` (${mt.brkCount})` : ""}${mt.longBreak ? " ⚠️" : ""}</span>`;
+        const walletCell = mt.wallet === null
+          ? `<span class="t-sub">--</span>`
+          : `<span class="ltr-num inline-block px-2 py-0.5 rounded-lg text-xs font-extrabold ${walletBadgeClass(mt.walletLevel)}">${fmtMoney(mt.wallet)}${mt.walletLevel === "red" ? " ⚠️" : ""}</span>`;
 
         const fuBadge = fu && (fu.status || fu.note)
           ? `<span class="inline-block px-2.5 py-1 rounded-lg text-xs font-extrabold bg-zinc-900 text-white dark:bg-white dark:text-zinc-900">${fu.status || "متابعة"}</span>`
@@ -2455,14 +2466,14 @@
               <a
                 href="tel:${numOnly}"
                 title="اتصال بـ ${labelPrefix}"
-                class="inline-flex items-center justify-center w-5 h-5 rounded-md t-panel hover:opacity-80 transition text-[11px]"
+                class="inline-flex items-center justify-center w-6 h-6 rounded-md t-panel hover:opacity-80 transition text-xs"
               >📞</a>
               <a
                 href="https://wa.me/${waNum}"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="واتساب ${labelPrefix}"
-                class="inline-flex items-center justify-center w-5 h-5 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition text-[11px] font-bold"
+                class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition text-xs font-bold"
               >💬</a>
             </span>
           `;
@@ -2474,14 +2485,14 @@
               <a
                 href="tel:${digitsOnly}"
                 title="اتصال مباشر"
-                class="inline-flex items-center justify-center w-6 h-6 rounded-lg t-panel hover:opacity-80 transition text-xs"
+                class="inline-flex items-center justify-center w-7 h-7 rounded-lg t-panel hover:opacity-80 transition text-xs"
               >📞</a>
               <a
                 href="https://wa.me/${waDigits}"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="إرسال رسالة واتساب"
-                class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition text-xs font-bold"
+                class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition text-xs font-bold"
               >💬</a>
             </span>
           `
@@ -2491,34 +2502,39 @@
         const mgrPhoneHtml = buildPhoneLinksHtml(assign.mgrPhone, `مدير المنطقة ${mgrName}`);
 
         return `
-          <tr class="hover:bg-zinc-500/5 transition align-top">
-            <td class="py-1.5 px-2.5">
-              <div class="font-extrabold text-xs leading-tight whitespace-nowrap" title="${escHtml(rName)}">${escHtml(displayName(rName))}</div>
-              <div class="text-[11px] t-sub flex items-center flex-wrap gap-x-2 gap-y-0.5 leading-tight">
-                <span class="ltr-num font-bold">#${rId}</span>
+          <tr class="hover:bg-zinc-500/5 transition">
+            <td class="py-2 px-2.5 whitespace-nowrap leading-tight">
+              <div class="font-extrabold text-xs">${displayName(rName)}</div>
+              <div class="ltr-num text-[11px] t-sub font-bold">كود: ${rId}</div>
+              <div class="text-[11px] t-sub flex items-center flex-wrap gap-1">
+                <span>هاتف:</span>
                 <span class="ltr-num">${rPhone}</span>
                 ${contactActionsHtml}
               </div>
               ${isSupervisorOnly ? "" : `
-                <div class="text-[11px] t-sub flex flex-wrap gap-x-3 gap-y-0.5 leading-tight">
-                  <span class="inline-flex items-center gap-1">🛵 ${escHtml(supName)} ${supPhoneHtml}</span>
-                  <span class="inline-flex items-center gap-1">🏢 ${escHtml(mgrName)} ${mgrPhoneHtml}</span>
+                <div class="text-[11px] t-sub flex items-center flex-wrap gap-1">
+                  <span>المشرف: ${supName}</span>
+                  ${supPhoneHtml}
+                </div>
+                <div class="text-[11px] t-sub flex items-center flex-wrap gap-1">
+                  <span>مدير المنطقة: ${mgrName}</span>
+                  ${mgrPhoneHtml}
                 </div>
               `}
             </td>
-            <td class="py-1.5 px-2.5">
-              <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-extrabold ${stObj.badgeClass}">${stObj.label}</span>
-              ${rReason && rReason !== "--" ? `<div class="text-[11px] t-sub leading-tight break-words max-w-[150px] mt-0.5" title="${escHtml(rReason)}">${escHtml(rReason)}</div>` : ""}
+            <td class="py-2 px-2.5 leading-tight">
+              <div><span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold whitespace-nowrap ${stObj.badgeClass}">${stObj.label}</span></div>
+              ${rReason && rReason !== "--" ? `<div class="text-[11px] t-sub mt-0.5 max-w-[160px] whitespace-normal break-words" title="${rReason}">${rReason}</div>` : ""}
             </td>
-            <td class="py-1.5 px-2.5">${orderCellHtml(row)}</td>
-            <td class="py-1.5 px-2.5 font-semibold whitespace-nowrap">${rZone}</td>
-            <td class="py-1.5 px-2.5 ltr-num font-bold whitespace-nowrap leading-tight">${rUtr}<div class="text-[10px] t-sub font-semibold">📦 ${escHtml(String(row[13] === undefined || row[13] === "" ? "--" : row[13]))} أوردر</div></td>
-            <td class="py-1.5 px-2.5 ltr-num whitespace-nowrap">${rShiftStart} → ${rShiftEnd}</td>
-            <td class="py-1.5 px-2.5 whitespace-nowrap">${shiftCell}</td>
-            <td class="py-1.5 px-2.5 whitespace-nowrap">${breakCell}</td>
-            <td class="py-1.5 px-2.5 whitespace-nowrap">${walletCell}</td>
-            <td class="py-1.5 px-2.5 whitespace-nowrap">
-              <button type="button" data-inspect-rider="${rId}" class="inspect-rider-btn px-2.5 py-1 rounded-xl t-panel text-[11px] font-extrabold hover:opacity-85 transition cursor-pointer">
+            <td class="py-2 px-2.5 whitespace-nowrap">${orderCellHtml(row)}</td>
+            <td class="py-2 px-2.5 font-semibold whitespace-nowrap">${rZone}</td>
+            <td class="py-2 px-2.5 ltr-num font-bold whitespace-nowrap">${rUtr}</td>
+            <td class="py-2 px-2.5 ltr-num font-bold whitespace-nowrap">${rShiftStart} - ${rShiftEnd}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap leading-tight">${shiftCell}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">${breakCell}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">${walletCell}</td>
+            <td class="py-2 px-2.5 whitespace-nowrap">
+              <button type="button" data-inspect-rider="${rId}" class="inspect-rider-btn px-2.5 py-1 rounded-xl t-panel text-xs font-extrabold hover:opacity-85 transition cursor-pointer">
                 ${fuBadge}
               </button>
             </td>
@@ -2526,7 +2542,7 @@
         `;
       }).join("");
 
-      tbody.querySelectorAll(".inspect-rider-btn").forEach((btn) => {
+      document.querySelectorAll(".inspect-rider-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           openInspector(btn.getAttribute("data-inspect-rider"));
         });
@@ -2538,8 +2554,31 @@
       const countEl = document.getElementById("sup-cards-count");
       if (!grid) return;
 
+      const supNames = new Set();
+      const mgrNames = new Set();
+      const supMgrPairs = [];
+      state.rows.forEach((row) => {
+        const rId = String(row[0] || "").trim();
+        const assign = state.assignments[rId] || {};
+        if (assign.supName && assign.supName !== "غير مسكن") {
+          supNames.add(assign.supName);
+          supMgrPairs.push({ sup: assign.supName, mgr: assign.mgrName && assign.mgrName !== "--" ? assign.mgrName : "" });
+        }
+        if (assign.mgrName && assign.mgrName !== "--") mgrNames.add(assign.mgrName);
+      });
+      (state.team.supervisors || []).forEach((s) => {
+        if (s.name) {
+          supNames.add(s.name);
+          supMgrPairs.push({ sup: s.name, mgr: s.managerName || "" });
+        }
+      });
+      (state.team.managers || []).forEach((m) => m.name && mgrNames.add(m.name));
+      msSetOptions("sv-filter-mgr", Array.from(mgrNames));
+      syncSupervisorsWithManagers("sv-filter-mgr", "sv-filter-sup", supMgrPairs);
+      const fSup = msVals("sv-filter-sup");
+      const fMgr = msVals("sv-filter-mgr");
+
       const statsMap = {};
-      const supPairs = [];
       state.rows.forEach((row) => {
         const rId = String(row[0] || "").trim();
         const rStatus = String(row[9] || "").trim();
@@ -2548,36 +2587,28 @@
         const supName = assign.supName || "غير مسكن";
         const mgrName = assign.mgrName || "--";
 
-        if (supName && supName !== "غير مسكن") {
-          supPairs.push({ sup: supName, mgr: mgrName && mgrName !== "--" ? mgrName : "" });
-        }
+        if (fSup.length && !fSup.includes(supName)) return;
+        if (fMgr.length && !fMgr.includes(mgrName)) return;
 
         if (!statsMap[supName]) {
           statsMap[supName] = { supName, mgrName, total: 0, working: 0, late: 0, breakCount: 0, issue: 0, sched: 0, worked: 0, short: 0, longBreak: 0, walletTotal: 0, walletHigh: 0 };
         }
         const st = classifyStatus(rStatus, rReason);
+        const mt = riderMetrics(row);
         statsMap[supName].total += 1;
-        const smt = riderMetrics(row);
-        if (smt.sched !== null) statsMap[supName].sched += smt.sched;
-        if (smt.worked !== null) statsMap[supName].worked += smt.worked;
-        if (smt.shortShift) statsMap[supName].short += 1;
-        if (smt.longBreak) statsMap[supName].longBreak += 1;
-        if (smt.wallet !== null) statsMap[supName].walletTotal += smt.wallet;
-        if (smt.walletLevel === "red") statsMap[supName].walletHigh += 1;
         if (st.key === "working") statsMap[supName].working += 1;
         else if (st.key === "late") statsMap[supName].late += 1;
         else if (st.key === "break") statsMap[supName].breakCount += 1;
         else if (st.key === "issue") statsMap[supName].issue += 1;
+        if (mt.sched !== null) statsMap[supName].sched += mt.sched;
+        if (mt.worked !== null) statsMap[supName].worked += mt.worked;
+        if (mt.shortShift) statsMap[supName].short += 1;
+        if (mt.longBreak) statsMap[supName].longBreak += 1;
+        if (mt.wallet !== null) statsMap[supName].walletTotal += mt.wallet;
+        if (mt.walletLevel === "red") statsMap[supName].walletHigh += 1;
       });
 
-      const allItems = Object.values(statsMap).sort((a, b) => b.total - a.total);
-      const svMgrEl = document.getElementById("sv-filter-mgr");
-      msSetOptions("sv-filter-mgr", allItems.map((i) => i.mgrName).filter((m) => m && m !== "--"));
-      syncSupervisorsWithManagers("sv-filter-mgr", "sv-filter-sup", supPairs);
-      if (svMgrEl) svMgrEl.classList.toggle("hidden", (state.currentUser?.role || "") === "Area_Manager");
-      const supPick = msVals("sv-filter-sup");
-      const mgrPick = msVals("sv-filter-mgr");
-      const list = allItems.filter((i) => (!supPick.length || supPick.includes(i.supName)) && (!mgrPick.length || mgrPick.includes(i.mgrName)));
+      const list = Object.values(statsMap).sort((a, b) => b.total - a.total);
       if (countEl) countEl.textContent = `${list.length} مشرف`;
 
       if (!list.length) {
@@ -2615,32 +2646,10 @@
               <div class="t-sub">مشكلة</div>
             </div>
           </div>
-
-          <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
-            <div class="p-2 rounded-xl t-panel">
-              <div class="font-black ltr-num">${fmtHM(item.sched)}</div>
-              <div class="t-sub">ساعات مجدول</div>
-            </div>
-            <div class="p-2 rounded-xl t-panel">
-              <div class="font-black ltr-num">${fmtHM(item.worked)}</div>
-              <div class="t-sub">ساعات فعلي</div>
-            </div>
-            <div class="p-2 rounded-xl t-panel">
-              <div class="font-black ltr-num">${fmtMoney(item.walletTotal)}</div>
-              <div class="t-sub">إجمالي المحفظة</div>
-            </div>
-            <div class="p-2 rounded-xl t-panel">
-              <div class="font-black ltr-num ${item.short ? "text-amber-600 dark:text-amber-400" : ""}">${item.short}</div>
-              <div class="t-sub">شفت &lt; 8س</div>
-            </div>
-            <div class="p-2 rounded-xl t-panel">
-              <div class="font-black ltr-num ${item.longBreak ? "text-rose-600 dark:text-rose-400" : ""}">${item.longBreak}</div>
-              <div class="t-sub">بريك &gt; 30د</div>
-            </div>
-            <div class="p-2 rounded-xl t-panel">
-              <div class="font-black ltr-num ${item.walletHigh ? "text-rose-600 dark:text-rose-400" : ""}">${item.walletHigh}</div>
-              <div class="t-sub">محفظة 2000+</div>
-            </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-[11px] pt-1 border-t t-border">
+            <div class="p-1.5 rounded-xl t-panel"><span class="t-sub">ساعات: </span><strong class="ltr-num">${fmtHM(item.sched)} / ${fmtHM(item.worked)}</strong></div>
+            <div class="p-1.5 rounded-xl t-panel"><span class="t-sub">شفت&lt;8 / بريك&gt;30: </span><strong class="ltr-num ${item.short || item.longBreak ? "text-amber-600 dark:text-amber-400" : ""}">${item.short} / ${item.longBreak}</strong></div>
+            <div class="p-1.5 rounded-xl t-panel"><span class="t-sub">محفظة: </span><strong class="ltr-num ${item.walletHigh ? "text-rose-600 dark:text-rose-400" : ""}">${fmtMoney(item.walletTotal)}</strong></div>
           </div>
         </div>
       `).join("");
@@ -2691,7 +2700,7 @@
       document.getElementById("insp-status").textContent = String(row[9] || "").trim() || "--";
       document.getElementById("insp-reason").textContent = String(row[10] || "").trim() || "--";
       document.getElementById("insp-zone").textContent = `${String(row[4] || "").trim() || "--"} • ${String(row[5] || "").trim() || "--"}`;
-      document.getElementById("insp-phone-vehicle").textContent = `${String(row[2] || "").trim() || "--"} | ${String(row[6] || "").trim() || "--"}`;
+      document.getElementById("insp-phone-vehicle").textContent = `${String(row[2] || "").trim() || "--"} • ${String(row[6] || "").trim() || "--"}`;
       document.getElementById("insp-sup").textContent = assign.supName || "غير مسكن";
       document.getElementById("insp-mgr").textContent = assign.mgrName || "--";
 
@@ -2709,24 +2718,14 @@
       document.getElementById("inspector-modal").classList.add("hidden");
     }
 
-    function applyRoleTabVisibility() {
-      const role = state.currentUser?.role || "";
-      const isSup = role === "Supervisor";
-      const isMon = role === "Monitoring_Supervisor";
-      const setHidden = (id, hide) => document.getElementById(id)?.classList.toggle("hidden", hide);
-      setHidden("nav-tab-supervisors", isSup || isMon);
-      setHidden("nav-tab-followups", isMon);
-      setHidden("nav-tab-shifts", isMon);
-    }
-
     function switchTab(tabName) {
       state.activeTab = tabName;
-      if (tabName === "headcount") setTimeout(() => loadHeadcount(false), 0);
-      if (tabName === "shifts") setTimeout(() => loadShiftSelection(false), 0);
       ["live", "supervisors", "shifts", "headcount", "followups"].forEach((t) => {
         const view = document.getElementById(`view-${t}`);
         if (view) view.classList.toggle("hidden", t !== tabName);
       });
+      const kpiStrip = document.getElementById("kpi-strip");
+      if (kpiStrip) kpiStrip.classList.toggle("hidden", tabName !== "live");
 
       document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
         const isCurrent = btn.getAttribute("data-nav-tab") === tabName;
@@ -2734,9 +2733,8 @@
           ? "nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer btn-brand"
           : "nav-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold t-panel hover:opacity-85 transition cursor-pointer";
       });
-      const kpiStrip = document.getElementById("kpi-strip");
-      if (kpiStrip) kpiStrip.style.display = tabName === "live" ? "" : "none";
-      applyRoleTabVisibility();
+      if (tabName === "shifts") loadShiftSelection(false);
+      if (tabName === "headcount") loadHeadcount(false);
     }
 
     async function performLogin(user, pin, remember = true) {
@@ -2761,8 +2759,6 @@
         }
 
         state.isDemoMode = false;
-        state.headcount = { rows: [], loadedAt: 0, loading: false, error: "", limit: 200 };
-        state.shiftSel = newShiftSelState();
         state.authCreds = { user, pin };
 
         if (remember) {
@@ -2787,8 +2783,8 @@
     }
 
     async function syncLiveData(silent = false) {
-      if (!state.isAuthenticated || state.isDemoMode) return;
-      state.lastLiveFetchAt = Date.now();
+      if (!state.isAuthenticated || state.isDemoMode || state.loadingLive) return;
+      state.loadingLive = true;
       try {
         const data = await callAppsScriptJsonp(state.webAppUrl, {
           action: "sync",
@@ -2798,21 +2794,16 @@
         });
 
         if (data && data.status === "ok") {
+          state.lastLiveFetchAt = Date.now();
           ingestAuthorizedPayload(data);
-          if (state.activeTab === "headcount") loadHeadcount(false);
-          if (state.activeTab === "shifts") loadShiftSelection(false);
           if (!silent) showToast("تمت مزامنة البيانات الحية", "success");
-        } else {
-          const msg = (data && data.message) || "";
-          if (/غير صحيحة|متوقف مؤقتاً/.test(msg)) {
-            showToast(msg, "error");
-            logoutToLoginScreen();
-            return;
-          }
-          if (!silent) showToast(msg || "تعذر تحديث البيانات", "error");
+        } else if (!silent) {
+          showToast((data && data.message) || "تعذر تحديث البيانات", "error");
         }
       } catch (err) {
         if (!silent) showToast(err.message || "خطأ أثناء المزامنة", "error");
+      } finally {
+        state.loadingLive = false;
       }
     }
 
@@ -2823,8 +2814,8 @@
       }
       if (state.isAuthenticated && !state.isDemoMode) {
         state.syncTimer = setInterval(() => {
-          if (document.hidden) return;
-          syncLiveData(true);
+          if (state.activeTab === "live") syncLiveData(true);
+          else renderSheetSync();
         }, 60000);
       }
     }
@@ -2839,9 +2830,11 @@
       state.currentUser = null;
       state.rows = [];
       state.filteredRows = [];
+      state.company = null;
+      state.liveSyncedAt = "";
+      state.liveAgeSec = null;
       state.headcount = { rows: [], loadedAt: 0, loading: false, error: "", limit: 200 };
       state.shiftSel = newShiftSelState();
-      state.assignOptions = null;
       state.hcSelected.clear();
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("login-screen").classList.remove("hidden");
@@ -2852,84 +2845,36 @@
         showToast("لا توجد صفوف للتصدير", "error");
         return;
       }
-      const headers = ["Rider_ID", "Name", "Phone", "Zone", "UTR", "Shift_Start", "Shift_End", "Status", "Status_Reason", "Supervisor", "Area_Manager"];
-      const rows = state.filteredRows.map((row) => {
+      const headers = ["Rider_ID", "Name", "Phone", "Zone", "Shift_Start", "Shift_End", "Scheduled_Hours", "Worked_Hours", "Break_Min", "Wallet", "Status", "Status_Reason", "Supervisor", "Area_Manager"];
+      const data = state.filteredRows.map((row) => {
         const rId = String(row[0] || "").trim();
         const assign = state.assignments[rId] || {};
+        const mt = riderMetrics(row);
         return [
           rId,
           String(row[1] || "").trim(),
           String(row[2] || "").trim(),
           String(row[4] || "").trim(),
-          String(row[12] || "").trim(),
           String(row[7] || "").trim(),
           String(row[8] || "").trim(),
+          fmtHM(mt.sched),
+          fmtHM(mt.worked),
+          mt.brkMin === null ? "" : Math.round(mt.brkMin),
+          mt.wallet === null ? "" : mt.wallet,
           String(row[9] || "").trim(),
           String(row[10] || "").trim(),
           assign.supName || "غير مسكن",
           assign.mgrName || "--",
         ];
       });
-      const kind = downloadTable("tayar_live_3pl", headers, rows);
-      showToast(kind === "xlsx" ? "تم تصدير ملف Excel" : "تم تصدير ملف CSV", "success");
-    }
-
-    function enterDemoRolePreview(roleKey) {
-      const sampleRows = [
-        ["788099", "Said Ragab Said Youssef _COURIER FOR DELIVERY", "+201158883850", "", "Tagammoa golden square", "Hybrid fleet rock vera", "Bike", "8:00", "20:00", "late", "", "", "2.4", "12", "", "05:10:00", "", "", "1", "00:15:00", "1250.00"],
-        ["1346321", "Mohammed Ahmed Mohamed _COURIER FOR DELIVERY_BC", "+201112931301", "", "Heliopolis", "Heliopolis nesting sp", "Bicycle", "13:45", "22:00", "break", "Break Request", "", "2.8", "18", "", "06:20:00", "", "", "2", "00:40:00", "2150.50"],
-        ["1382240", "Rabea Naser Abdelbaset _COURIER FOR DELIVERY", "+201110486833", "", "Tagammoa north", "Hybrid fleet tagmmoa auc", "Bike", "8:00", "20:00", "working", "", "", "3.1", "22", "", "07:45:00", "", "", "0", "00:00:00", "850.00"],
-        ["1563857", "Mohamed Ahmed Mohamed Abdulfattah _COURIER FOR DELIVERY", "+201096487160", "", "Tagammoa north", "Tagammoa 1 sp", "Bike", "8:00", "21:00", "working", "", "", "2.9", "19", "", "08:00:00", "", "", "1", "00:10:00", "400.00"],
-      ];
-
-      const sampleAssignments = {
-        "788099": { supCode: "abou.ammar", supName: "ابو عمار", mgrCode: "golden_elbahrawy", mgrName: "Golden_Elbahrawy" },
-        "1346321": { supCode: "amgad.reda", supName: "امجد رضا", mgrCode: "f16", mgrName: "F16" },
-        "1382240": { supCode: "abou.ammar", supName: "ابو عمار", mgrCode: "golden_elbahrawy", mgrName: "Golden_Elbahrawy" },
-        "1563857": { supCode: "tayar.shata", supName: "محمد شطه", mgrCode: "tayar_shata", mgrName: "Tayar_shata" },
-      };
-
-      let filteredSample = sampleRows;
-      if (roleKey === "Area_Manager") {
-        filteredSample = sampleRows.filter((r) => sampleAssignments[r[0]].mgrCode === "golden_elbahrawy");
-      } else if (roleKey === "Supervisor") {
-        filteredSample = sampleRows.filter((r) => sampleAssignments[r[0]].supCode === "abou.ammar");
-      } else if (roleKey === "Regional_Manager") {
-        filteredSample = sampleRows.filter((r) => sampleAssignments[r[0]].mgrCode === "f16");
-      }
-
-      state.isDemoMode = true;
-      state.headcount = { rows: [], loadedAt: 0, loading: false, error: "", limit: 200 };
-      state.shiftSel = newShiftSelState();
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("app-shell").classList.remove("hidden");
-
-      ingestAuthorizedPayload({
-        status: "ok",
-        snapshotAt: new Date().toISOString().replace("T", " ").slice(0, 19),
-        currentUser: {
-          code: roleKey.toLowerCase(),
-          name: `معاينة (${ROLE_LABELS[roleKey] || roleKey})`,
-          role: roleKey,
-          managerName: roleKey === "Supervisor" ? "Golden_Elbahrawy" : "",
-        },
-        team: {
-          managers: [{ code: "golden_elbahrawy", name: "Golden_Elbahrawy" }, { code: "tayar_shata", name: "Tayar_shata" }, { code: "f16", name: "F16" }],
-          supervisors: [{ code: "abou.ammar", name: "ابو عمار", managerName: "Golden_Elbahrawy" }, { code: "amgad.reda", name: "امجد رضا", managerName: "F16" }, { code: "tayar.shata", name: "محمد شطه", managerName: "Tayar_shata" }],
-        },
-        assignments: sampleAssignments,
-        followups: {},
-        company: roleKey === "Admin" || roleKey === "Admin_View" || roleKey === "Monitoring_Supervisor" || roleKey === "Regional_Manager"
-          ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394", "Orders Accepted": "909", "Orders Declined": "70", "UTR": "2.1" }
-          : null,
-        rows: filteredSample,
-      });
+      const kind = downloadTable("tayar_live_3pl", headers, data);
+      showToast(kind === "xlsx" ? "تم تصدير البيانات (Excel)" : "تم تصدير البيانات (CSV)", "success");
     }
 
     document.addEventListener("DOMContentLoaded", () => {
       applyTheme();
       updateSoundButtonUI();
-      updateQuickRolePreviewBarUI();
+      initMultiSelects();
 
       const toggleTheme = () => {
         const next = getTheme() === "dark" ? "light" : "dark";
@@ -2956,12 +2901,6 @@
         performLogin(user, pin, remember);
       });
 
-      document.querySelectorAll(".role-switch-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          enterDemoRolePreview(btn.getAttribute("data-quick-role"));
-        });
-      });
-
       document.querySelectorAll(".nav-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           switchTab(btn.getAttribute("data-nav-tab"));
@@ -2969,7 +2908,9 @@
       });
 
       document.getElementById("manual-sync-btn")?.addEventListener("click", () => {
-        syncLiveData(false);
+        if (state.activeTab === "shifts") loadShiftSelection(true);
+        else if (state.activeTab === "headcount") loadHeadcount(true);
+        else syncLiveData(false);
       });
 
       document.getElementById("sound-toggle-btn")?.addEventListener("click", () => {
@@ -2981,120 +2922,92 @@
 
       document.getElementById("logout-btn")?.addEventListener("click", logoutToLoginScreen);
 
-      ["filter-search", "filter-status", "filter-zone", "filter-flag"].forEach((id) => {
-        document.getElementById(id)?.addEventListener("input", applyFiltersAndRender);
-        document.getElementById(id)?.addEventListener("change", applyFiltersAndRender);
-      });
-
-      document.getElementById("filter-manager")?.addEventListener("change", () => {
-        const supPairs = [];
-        state.rows.forEach((row) => {
-          const rId = String(row[0] || "").trim();
-          const assign = state.assignments[rId] || {};
-          if (assign.supName && assign.supName !== "غير مسكن") {
-            supPairs.push({ sup: assign.supName, mgr: assign.mgrName && assign.mgrName !== "--" ? assign.mgrName : "" });
-          }
-        });
-        syncSupervisorsWithManagers("filter-manager", "filter-supervisor", supPairs);
+      const cycleLateSort = () => {
+        state.lateSortMode =
+          state.lateSortMode === "none"
+            ? "late_first"
+            : state.lateSortMode === "late_first"
+            ? "late_last"
+            : "none";
         applyFiltersAndRender();
+      };
+      document.getElementById("kpi-late-sort-btn")?.addEventListener("click", cycleLateSort);
+      document.getElementById("toolbar-late-sort-btn")?.addEventListener("click", cycleLateSort);
+
+      ["filter-search", "filter-status", "filter-zone", "filter-manager", "filter-supervisor", "filter-flag"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", applyFiltersAndRender);
+        document.getElementById(id)?.addEventListener("change", () => {
+          if (id === "filter-manager") populateFilterOptions();
+          applyFiltersAndRender();
+        });
       });
 
-      document.getElementById("filter-supervisor")?.addEventListener("change", applyFiltersAndRender);
+      ["sv-filter-sup", "sv-filter-mgr"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("change", () => {
+          if (id === "sv-filter-mgr") renderSupervisorsGrid();
+          renderSupervisorsGrid();
+        });
+      });
 
       document.getElementById("reset-filters-btn")?.addEventListener("click", () => {
-        const sEl = document.getElementById("filter-search");
-        if (sEl) sEl.value = "";
-        ["filter-status", "filter-zone", "filter-manager", "filter-supervisor", "filter-flag"].forEach((id) => msClear(id));
+        const s = document.getElementById("filter-search");
+        if (s) s.value = "";
+        ["filter-status", "filter-zone", "filter-manager", "filter-supervisor", "filter-flag"].forEach(msClear);
+        state.lateSortMode = "none";
         populateFilterOptions();
         applyFiltersAndRender();
       });
 
       document.getElementById("export-csv-btn")?.addEventListener("click", exportFilteredCsv);
 
-      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-vehicle", "hc-filter-missing", "hc-filter-assign", "hc-filter-expiry", "hc-exp-from", "hc-exp-to"].forEach((id) => {
-        const handler = () => { state.headcount.limit = 200; state.hcSelected.clear(); renderHeadcount(); };
-        document.getElementById(id)?.addEventListener("input", handler);
-        document.getElementById(id)?.addEventListener("change", handler);
-      });
-
-      document.getElementById("hc-filter-manager")?.addEventListener("change", () => {
-        const supPairs = state.headcount.rows.filter((r) => r.supName).map((r) => ({ sup: r.supName, mgr: r.mgrName || "" }));
-        syncSupervisorsWithManagers("hc-filter-manager", "hc-filter-supervisor", supPairs);
-        state.headcount.limit = 200;
-        state.hcSelected.clear();
-        renderHeadcount();
-      });
-
-      document.getElementById("hc-filter-supervisor")?.addEventListener("change", () => {
-        state.headcount.limit = 200;
-        state.hcSelected.clear();
-        renderHeadcount();
+      document.getElementById("ss-refresh-btn")?.addEventListener("click", () => loadShiftSelection(true));
+      document.getElementById("ss-export-btn")?.addEventListener("click", exportShiftSelectionCsv);
+      ["ss-search", "ss-filter-selection", "ss-filter-zone", "ss-filter-supervisor", "ss-filter-manager", "ss-filter-day", "ss-filter-daymode", "ss-filter-minhours"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", () => { state.shiftSel.limit = 200; renderShiftSelection(); });
+        document.getElementById(id)?.addEventListener("change", () => {
+          if (id === "ss-filter-manager") populateShiftSelFilters();
+          state.shiftSel.limit = 200;
+          renderShiftSelection();
+        });
       });
 
       document.getElementById("hc-refresh-btn")?.addEventListener("click", () => loadHeadcount(true));
-      initMultiSelects();
-      setInterval(renderSheetSync, 15000);
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && state.isAuthenticated && !state.isDemoMode && Date.now() - (state.lastLiveFetchAt || 0) > 45000) syncLiveData(true);
-      });
-      document.getElementById("sv-filter-mgr")?.addEventListener("change", () => {
-        const supPairs = [];
-        state.rows.forEach((row) => {
-          const rId = String(row[0] || "").trim();
-          const assign = state.assignments[rId] || {};
-          if (assign.supName && assign.supName !== "غير مسكن") {
-            supPairs.push({ sup: assign.supName, mgr: assign.mgrName && assign.mgrName !== "--" ? assign.mgrName : "" });
-          }
+      document.getElementById("hc-export-btn")?.addEventListener("click", exportHeadcountCsv);
+      ["hc-search", "hc-filter-state", "hc-filter-zone", "hc-filter-supervisor", "hc-filter-manager", "hc-filter-vehicle", "hc-filter-missing", "hc-filter-assign", "hc-filter-expiry", "hc-exp-from", "hc-exp-to"].forEach((id) => {
+        document.getElementById(id)?.addEventListener("input", () => { state.headcount.limit = 200; renderHeadcount(); });
+        document.getElementById(id)?.addEventListener("change", () => {
+          if (id === "hc-filter-manager") populateHeadcountFilters();
+          state.headcount.limit = 200;
+          renderHeadcount();
         });
-        syncSupervisorsWithManagers("sv-filter-mgr", "sv-filter-sup", supPairs);
-        renderSupervisorsGrid();
       });
-      document.getElementById("sv-filter-sup")?.addEventListener("change", () => renderSupervisorsGrid());
       document.getElementById("hc-tbody")?.addEventListener("click", (e) => {
-        const b = e.target.closest("[data-hc-mark]");
-        if (b) { hcMark(b.getAttribute("data-hc-mark"), b.getAttribute("data-flag") === "1"); return; }
-        const a = e.target.closest("[data-hc-assign]");
-        if (a) openAssignModal([a.getAttribute("data-hc-assign")]);
+        const assignBtn = e.target.closest("[data-hc-assign]");
+        if (assignBtn) { openAssignModal([assignBtn.getAttribute("data-hc-assign")]); return; }
+        const btn = e.target.closest("[data-hc-mark]");
+        if (!btn) return;
+        hcMark(btn.getAttribute("data-hc-mark"), btn.getAttribute("data-flag") === "1");
       });
       document.getElementById("hc-tbody")?.addEventListener("change", (e) => {
-        const c = e.target.closest("[data-hc-sel]");
-        if (!c) return;
-        const id = c.getAttribute("data-hc-sel");
-        if (c.checked) state.hcSelected.add(id); else state.hcSelected.delete(id);
+        const cb = e.target.closest("[data-hc-sel]");
+        if (!cb) return;
+        const id = cb.getAttribute("data-hc-sel");
+        if (cb.checked) state.hcSelected.add(id); else state.hcSelected.delete(id);
         renderHeadcount();
       });
       document.getElementById("hc-select-all")?.addEventListener("change", (e) => {
-        (state.hcVisible || []).forEach((id) => { if (e.target.checked) state.hcSelected.add(id); else state.hcSelected.delete(id); });
+        if (e.target.checked) state.hcVisible.forEach((id) => state.hcSelected.add(id));
+        else state.hcVisible.forEach((id) => state.hcSelected.delete(id));
         renderHeadcount();
       });
       document.getElementById("hc-bulk-assign")?.addEventListener("click", () => openAssignModal(Array.from(state.hcSelected)));
       document.getElementById("hc-bulk-clear")?.addEventListener("click", () => { state.hcSelected.clear(); renderHeadcount(); });
       document.getElementById("assign-close")?.addEventListener("click", closeAssignModal);
       document.getElementById("assign-cancel")?.addEventListener("click", closeAssignModal);
-      document.getElementById("assign-save")?.addEventListener("click", saveAssign);
+      document.getElementById("assign-modal")?.addEventListener("click", (e) => { if (e.target.id === "assign-modal") closeAssignModal(); });
       document.getElementById("assign-sup")?.addEventListener("change", onAssignSupChange);
-      document.getElementById("assign-mgr")?.addEventListener("change", (e) => { e.target.dataset.auto = "0"; });
-      document.getElementById("assign-zone")?.addEventListener("change", (e) => { e.target.dataset.auto = "0"; });
-
-      ["ss-search", "ss-filter-selection", "ss-filter-day", "ss-filter-daymode", "ss-filter-minhours", "ss-filter-zone"].forEach((id) => {
-        const handler = () => { state.shiftSel.limit = 200; renderShiftSelection(); };
-        document.getElementById(id)?.addEventListener("input", handler);
-        document.getElementById(id)?.addEventListener("change", handler);
-      });
-      document.getElementById("ss-filter-manager")?.addEventListener("change", () => {
-        const supPairs = state.shiftSel.rows.filter((r) => r.supName).map((r) => ({ sup: r.supName, mgr: r.mgrName || "" }));
-        syncSupervisorsWithManagers("ss-filter-manager", "ss-filter-supervisor", supPairs);
-        state.shiftSel.limit = 200;
-        renderShiftSelection();
-      });
-      document.getElementById("ss-filter-supervisor")?.addEventListener("change", () => {
-        state.shiftSel.limit = 200;
-        renderShiftSelection();
-      });
-
-      document.getElementById("ss-refresh-btn")?.addEventListener("click", () => loadShiftSelection(true));
-      document.getElementById("ss-export-btn")?.addEventListener("click", exportShiftSelectionCsv);
-      document.getElementById("hc-export-btn")?.addEventListener("click", exportHeadcountCsv);
+      ["assign-mgr", "assign-zone"].forEach((id) => document.getElementById(id)?.addEventListener("change", (e) => { e.target.dataset.auto = "0"; }));
+      document.getElementById("assign-save")?.addEventListener("click", saveAssign);
 
       document.getElementById("close-inspector-btn")?.addEventListener("click", closeInspector);
       document.getElementById("inspector-modal")?.addEventListener("click", (e) => {
@@ -3162,7 +3075,19 @@
       });
 
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeInspector();
+        if (e.key === "Escape") {
+          closeInspector();
+          closeAssignModal();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && state.isAuthenticated && !state.isDemoMode) {
+          renderSheetSync();
+          if (state.activeTab === "live" && Date.now() - state.lastLiveFetchAt > 45000) {
+            syncLiveData(true);
+          }
+        }
       });
 
       try {
