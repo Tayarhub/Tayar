@@ -58,7 +58,7 @@
 
   .btn { border: 1px solid var(--border); background: var(--card); border-radius: 12px; padding: 9px 12px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; position: relative; }
   .btn.primary { background: var(--brand); color: var(--brand-text); border-color: var(--brand); width: 100%; padding: 12px; font-size: 15px; }
-  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 10px; }
+  .btn.sm { padding: 4px 8px; font-size: 11px; border-radius: 8px; }
   .btn.more { width: 100%; background: var(--panel); margin: 4px 0 10px; }
   .btn .n { position: absolute; top: -6px; inset-inline-start: -6px; background: var(--bad); color: #fff; border-radius: 99px; min-width: 18px; height: 18px; font-size: 10px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
   .icon-btn { border: 0; background: var(--panel); width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer; }
@@ -98,7 +98,7 @@
   .wrap { flex-wrap: wrap; }
   .between { justify-content: space-between; }
   .name { font-weight: 800; font-size: 14px; }
-  .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--sub); margin-top: 2px; align-items: center; }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
   .chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 9px; font-size: 11px; font-weight: 800; background: var(--panel); }
   .badge { display: inline-block; padding: 1px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
@@ -273,7 +273,7 @@
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
   var S = {
-    demo: false, auth: null, user: null, assignments: {}, followups: {}, rows: [], company: null, team: { managers: [], supervisors: [] },
+    demo: false, auth: null, user: null, assignments: {}, followups: {}, followupHistory: [], rows: [], company: null, team: { managers: [], supervisors: [] },
     tab: "live", url: lsGet(KEYS.url) || DEFAULT_URL, timer: null, lastSync: "", loadingLive: false,
     live: { q: "", status: [], zone: [], mgr: [], sup: [], flag: [], sortField: "", sortDir: "desc", limit: PAGE },
     hc: { rows: [], loadedAt: 0, loading: false, error: "", q: "", state: "open", zone: [], sup: [], mgr: [], vehicle: [], missing: "", assign: "", exp: "", expFrom: "", expTo: "", limit: PAGE },
@@ -316,18 +316,35 @@
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
   }
+  function copyText(val, label) {
+    var v = String(val || "").trim();
+    if (!v) return;
+    var done = function () { toast("تم نسخ " + (label || "النص")); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(v).then(done).catch(function () { fallbackCopyM(v, done); });
+    } else {
+      fallbackCopyM(v, done);
+    }
+  }
+  function fallbackCopyM(v, done) {
+    var ta = document.createElement("textarea");
+    ta.value = v;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) {}
+    ta.remove();
+  }
   function hhmm(ts) { var s = String(ts || ""); var m = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*$/); return m ? m[1].padStart(2, "0") + ":" + m[2] : ""; }
 
   function classify(status, reason) {
-    var s = String(status || "").trim().toLowerCase(), r = String(reason || "").trim().toLowerCase(), label = status || "";
-    if (r.indexOf("accident") !== -1 || r.indexOf("issue") !== -1 || s.indexOf("issue") !== -1 || s.indexOf("error") !== -1) return { key: "issue", label: label || "مشكلة", cls: "b-bad" };
-    if (s.indexOf("temp") !== -1) return { key: "temp", label: "Temp not working • مؤقت", cls: "b-warn" };
-    if (s.indexOf("late") !== -1) return { key: "late", label: label || "late", cls: "b-warn" };
-    if (s.indexOf("break") !== -1) return { key: "break", label: label || "break", cls: "b-info" };
-    if (s.indexOf("work") !== -1) return { key: "working", label: label || "working", cls: "b-ok" };
+    var s = String(status || "").trim().toLowerCase(), r = String(reason || "").trim().toLowerCase();
+    if (s.indexOf("break") !== -1) return { key: "break", label: status || "break", cls: "b-info" };
+    if (s.replace(/[_\s]+/g, " ").indexOf("temp not working") !== -1) return { key: "issue", label: "temp offline", cls: "b-bad" };
+    if (s.indexOf("late") !== -1) return { key: "late", label: status || "late", cls: "b-warn" };
+    if (s.indexOf("work") !== -1) return { key: "working", label: status || "working", cls: "b-ok" };
     if (/\bstart(ing|ed)?\b/.test(s)) return { key: "starting", label: "Starting • بداية", cls: "b-info" };
     if (/\bend(ing|ed)?\b/.test(s)) return { key: "ending", label: "Ending • نهاية", cls: "b-mute" };
-    return { key: "other", label: label || "--", cls: "b-mute" };
+    return { key: "other", label: status || "--", cls: "b-mute" };
   }
 
   function metrics(row) {
@@ -508,7 +525,7 @@
   function showApp() { $("login").classList.add("hidden"); $("app").classList.remove("hidden"); }
 
   function resetData() {
-    S.rows = []; S.assignments = {}; S.followups = {}; S.company = null;
+    S.rows = []; S.assignments = {}; S.followups = {}; S.followupHistory = []; S.company = null;
     S.assignOptions = null; S.hc.rows = []; S.hc.loadedAt = 0; S.ss.rows = []; S.ss.days = []; S.ss.loadedAt = 0;
   }
 
@@ -534,6 +551,15 @@
     S.team = data.team || { managers: [], supervisors: [] };
     S.assignments = data.assignments || {};
     S.followups = data.followups || {};
+    S.followupHistory = Array.isArray(data.followupHistory) ? data.followupHistory : [];
+    if (S.followupHistory.length) {
+      var latestMap = {};
+      for (var i = S.followupHistory.length - 1; i >= 0; i--) {
+        var h = S.followupHistory[i];
+        if (h && h.riderId) latestMap[String(h.riderId).trim()] = h;
+      }
+      S.followups = Object.assign({}, latestMap, S.followups || {});
+    }
     S.rows = Array.isArray(data.rows) ? data.rows : [];
     S.company = data.company || null;
     S.liveSyncedAt = data.liveSyncedAt || "";
@@ -696,14 +722,15 @@
   }
   function renderLive() {
     var items = liveItems(), n = items.length;
-    var c = { working: 0, late: 0, break: 0, issue: 0, short: 0, lb: 0, wh: 0, ord: 0, sched: 0, worked: 0 };
+    var c = { working: 0, late: 0, break: 0, anyBreak: 0, issue: 0, short: 0, lb: 0, wh: 0, ord: 0, sched: 0, worked: 0 };
     items.forEach(function (it) {
       if (c[it.st.key] !== undefined) c[it.st.key] += 1;
+      if (it.st.key === "break" || /\bbreak\b/i.test(String(it.row[9] || ""))) c.anyBreak += 1;
       if (it.mt.shortShift) c.short++; if (it.mt.longBreak) c.lb++; if (it.mt.level === "red") c.wh++; if (it.ord.length) c.ord++;
       if (it.mt.sched !== null) c.sched += it.mt.sched; if (it.mt.worked !== null) c.worked += it.mt.worked;
     });
     var role = S.user ? S.user.role : "";
-    var rate = n ? (((c.working + c.late + c["break"]) / n) * 100).toFixed(1) : "0.0", rateSub = role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
+    var rate = n ? (((c.working + c.late + c.anyBreak) / n) * 100).toFixed(1) : "0.0", rateSub = role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" ? "محسوبة" : "فريقك";
     var cp = S.company ? toNum(S.company["Active Workers %"]) : null;
     if ((role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor") && cp !== null) {
       rate = String(cp); rateSub = "Companies_Live" + (S.company["Active Workers"] && S.company["Total Workers"] ? " " + S.company["Active Workers"] + "/" + S.company["Total Workers"] : "");
@@ -720,7 +747,7 @@
       { l: "يعمل", v: c.working, c: "c-ok" }, { l: "متأخر", v: c.late, c: "c-warn" }, { l: "راحة", v: c["break"], c: "c-info" },
       ordChip, utrChip,
       { l: "إجمالي المناديب", v: n },
-      { l: "مشكلة", v: c.issue, c: "c-bad" },
+      { l: "temp offline", v: c.issue, c: "c-bad" },
       { l: "شفت < 8س", v: c.short, c: "c-warn" }, { l: "بريك > 30د", v: c.lb, c: "c-bad" }, { l: "محفظة 2000+", v: c.wh, c: "c-bad" },
       { l: "معاهم أوردر", v: c.ord, c: "c-info" }, { l: "ساعات مجدول / فعلي", v: fmtHM(c.sched) + " / " + fmtHM(c.worked) },
     ]);
@@ -737,12 +764,13 @@
     var r = it.row, mt = it.mt, zone = String(r[4] || "").trim() || "--";
     var shiftCls = mt.shortShift ? "b-warn" : "", brkCls = mt.longBreak ? "b-bad" : "";
     var walletCls = mt.level === "red" ? "b-bad" : mt.level === "amber" ? "b-warn" : mt.level === "neg" ? "b-info" : "";
+    var cleanName = displayName(r[1]);
     var ord = it.ord.map(function (o) {
       return '<div class="order"><div class="code ltr">📦 ' + esc(o.code) + '</div><div><span class="badge b-info">' + esc(o.status || "--") + "</span> " + (o.time ? '<span class="ltr num sub">' + esc(o.time) + "</span>" : "") + "</div></div>";
     }).join("");
     return '<article class="card" data-id="' + esc(it.id) + '">' +
-      '<div class="row between"><div class="name">' + esc(displayName(r[1])) + '</div><span class="badge ' + it.st.cls + '">' + esc(it.st.label) + "</span></div>" +
-      '<div class="meta"><span class="ltr num">#' + esc(it.id) + "</span><span>" + esc(zone) + '</span><span class="ltr num">' + esc(String(r[7] || "--")) + " → " + esc(String(r[8] || "--")) + "</span>" + (it.st.key !== "working" && r[10] ? "<span>" + esc(r[10]) + "</span>" : "") + "</div>" +
+      '<div class="row between"><div class="row"><div class="name">' + esc(cleanName) + '</div><button type="button" class="btn sm" data-copy="' + esc(cleanName) + '" data-clabel="الاسم">📋</button></div><span class="badge ' + it.st.cls + '">' + esc(it.st.label) + "</span></div>" +
+      '<div class="meta"><span class="ltr num">#' + esc(it.id) + '</span><button type="button" class="btn sm" data-copy="' + esc(it.id) + '" data-clabel="ID">📋</button><span>' + esc(zone) + '</span><span class="ltr num">' + esc(String(r[7] || "--")) + " → " + esc(String(r[8] || "--")) + "</span>" + (it.st.key !== "working" && r[10] ? "<span>" + esc(r[10]) + "</span>" : "") + "</div>" +
       '<div class="chips">' +
         '<span class="chip ' + shiftCls + '">⏱ ' + fmtHM(mt.sched) + (mt.shortShift ? " ⚠️" : "") + " <span class=\"sub\">فعلي " + fmtHM(mt.worked) + "</span></span>" +
         '<span class="chip ' + brkCls + '">☕ ' + (mt.brk === null ? "--" : Math.round(mt.brk) + "د") + (mt.brkCount !== null ? " (" + mt.brkCount + ")" : "") + (mt.longBreak ? " ⚠️" : "") + "</span>" +
@@ -766,7 +794,7 @@
       var arrow = isAct ? (pickedDir === "desc" ? "↓ أكبر→أصغر" : "↑ أصغر→أكبر") : "↑↓";
       return '<button type="button" class="sort-opt ' + (isAct ? "active" : "") + '" data-pick-sort="' + sf.key + '"><span>' + esc(sf.label) + '</span><span class="ltr num">' + arrow + "</span></button>";
     }).join("") + "</div>";
-    var html = msBlockHtml("f-status", "الحالة", [{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "مشكلة / تنبيه" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "temp", t: "متوقف مؤقتاً (Temp not working)" }, { v: "other", t: "أخرى" }], f.status) +
+    var html = msBlockHtml("f-status", "الحالة", [{ v: "working", t: "يعمل" }, { v: "late", t: "متأخر" }, { v: "break", t: "راحة" }, { v: "issue", t: "temp offline" }, { v: "starting", t: "بداية الشفت (Starting)" }, { v: "ending", t: "نهاية الشفت (Ending)" }, { v: "other", t: "أخرى" }], f.status) +
       msBlockHtml("f-flag", "تنبيهات (أي واحد منهم)", [{ v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة 2000 فأكتر" }, { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" }], f.flag) +
       msBlockHtml("f-zone", "الزون", zones, f.zone) +
       (role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("f-mgr", "مدير المنطقة", mgrs, f.mgr) : "") +
@@ -839,7 +867,7 @@
     if (!groups.length) return '<div class="empty">لا توجد بيانات</div>';
     return groups.map(function (g) {
       return '<div class="gcard"><div class="row between"><div class="name">' + esc(g.key) + '</div><span class="badge b-mute num">' + g.total + " طيار</span></div>" +
-        '<div class="gm"><div><b class="c-ok num">' + g.working + "</b><span>يعمل</span></div><div><b class=\"c-warn num\">" + g.late + "</b><span>متأخر</span></div><div><b class=\"c-info num\">" + g.brk + "</b><span>راحة</span></div><div><b class=\"c-bad num\">" + g.issue + "</b><span>مشكلة</span></div></div>" +
+        '<div class="gm"><div><b class="c-ok num">' + g.working + "</b><span>يعمل</span></div><div><b class=\"c-warn num\">" + g.late + "</b><span>متأخر</span></div><div><b class=\"c-info num\">" + g.brk + "</b><span>راحة</span></div><div><b class=\"c-bad num\">" + g.issue + "</b><span>temp offline</span></div></div>" +
         '<div class="gm"><div><b class="num">' + fmtHM(g.sched) + "</b><span>مجدول</span></div><div><b class=\"num\">" + fmtHM(g.worked) + "</b><span>فعلي</span></div><div><b class=\"num " + (g.short ? "c-warn" : "") + "\">" + g.short + "</b><span>شفت&lt;8</span></div><div><b class=\"num " + (g.lb ? "c-bad" : "") + "\">" + g.lb + "</b><span>بريك&gt;30</span></div></div>" +
         '<div class="row between sub" style="margin-top:6px"><span>إجمالي المحفظة: <b class="num">' + fmtMoney(g.wallet) + '</b></span><span class="' + (g.wh ? "c-bad" : "") + '">محفظة 2000+: <b class="num">' + g.wh + "</b></span></div></div>";
     }).join("");
@@ -881,13 +909,19 @@
         e.preventDefault();
         var st = $("fu-status").value, note = $("fu-note").value.trim(), btn = $("fu-save");
         if (S.demo) {
-          if (!st && !note) delete S.followups[id]; else S.followups[id] = { status: st, note: note, updatedByName: S.user.name, updatedAt: new Date().toLocaleString("en-GB") };
+          if (!st && !note) delete S.followups[id];
+          else {
+            var entry = { riderId: id, status: st, note: note, updatedByName: S.user.name, updatedAt: new Date().toLocaleString("en-GB") };
+            S.followups[id] = entry;
+            S.followupHistory.unshift(entry);
+          }
           closeSheet(); renderLive(); toast("تم الحفظ (معاينة)"); return;
         }
         btn.disabled = true; btn.textContent = "جاري الحفظ...";
         jsonp(S.url, { action: "save_followup", user: S.auth.user, pin: S.auth.pin, riderId: id, fuStatus: st, fuNote: note }).then(function (res) {
           if (!res || res.status !== "ok") throw new Error((res && res.message) || "تعذر الحفظ");
-          if (res.deleted || (!st && !note)) delete S.followups[id]; else if (res.followup) S.followups[id] = res.followup;
+          if (res.deleted || (!st && !note)) delete S.followups[id];
+          else if (res.followup) { S.followups[id] = res.followup; S.followupHistory.unshift(res.followup); }
           closeSheet(); renderLive(); toast("تم حفظ المتابعة");
         }).catch(function (err) { toast(err.message || "خطأ أثناء الحفظ"); btn.disabled = false; btn.textContent = "حفظ المتابعة"; });
       };
@@ -1275,6 +1309,7 @@
       team: { managers: [], supervisors: [] },
       assignments: { "1000001": mk("ابو عمار", "Golden_Elbahrawy"), "1000002": mk("ابو عمار", "Golden_Elbahrawy"), "1000003": mk("محمد شطه", "Tayar_shata"), "1000004": mk("امجد رضا", "F16") },
       followups: {},
+      followupHistory: [],
       company: role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? { "Active Workers %": "80.71", "Active Workers": "318", "Total Workers": "394" } : null,
       rows: [
         demoRow("1000001", "Mohamed Ahmed _COURIER FOR DELIVERY", "Tagammoa north", "break", "Issue::DispatchCourierRe", "14:00", "21:00", "11:01:17", 3, "01:15:00", 2579.79, "HF_EG390194743531057152, HF_EG390194743531057999", "near_pickup, accepted", "19:45, 19:50"),
@@ -1311,6 +1346,7 @@
     $("ss-filter-btn").addEventListener("click", openSsFilters);
 
     $("live-list").addEventListener("click", function (e) {
+      var cp = e.target.closest("[data-copy]"); if (cp) { copyText(cp.getAttribute("data-copy"), cp.getAttribute("data-clabel")); return; }
       var more = e.target.closest('[data-act="more"]'); if (more) { S.live.limit += PAGE; renderLive(); return; }
       var d = e.target.closest('[data-act="detail"]'); if (d) { var card = d.closest("[data-id]"); if (card) openRider(card.getAttribute("data-id")); }
     });
