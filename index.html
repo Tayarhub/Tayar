@@ -747,6 +747,21 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
     }
     return out;
   }
+  var KPI_FILTERS = [["يعمل", "status", "working"], ["متأخر", "status", "late"], ["راحة", "status", "break"], ["temp offline", "status", "issue"],
+    ["شفت &lt; 8س", "flag", "short"], ["بريك &gt; 30د", "flag", "longbreak"], ["محفظة 2000+", "flag", "wallethigh"], ["معاهم أوردر", "flag", "hasorder"]];
+  function kpiOf(card) {
+    var html = card.innerHTML.replace("< 8", "&lt; 8").replace("> 30", "&gt; 30");
+    return KPI_FILTERS.filter(function (f) { return html.indexOf(">" + f[0] + "<") !== -1; })[0];
+  }
+  function kpiOn(f) { return S.live[f[1]].length === 1 && S.live[f[1]][0] === f[2]; }
+  function markKpiCards() {
+    Array.prototype.forEach.call($("live-kpis").children, function (card) {
+      var f = kpiOf(card); if (!f) return;
+      card.style.cursor = "pointer"; card.setAttribute("role", "button"); card.setAttribute("aria-pressed", kpiOn(f));
+      card.style.outline = kpiOn(f) ? "2px solid currentColor" : "";
+    });
+  }
+
   function kpiHtml(list) {
     return list.map(function (k) {
       return '<div class="kpi"><div class="l">' + esc(k.l) + '</div><div class="v num ' + (k.c || "") + '">' + esc(k.v) + "</div>" + (k.s ? '<div class="s">' + esc(k.s) + "</div>" : "") + "</div>";
@@ -784,6 +799,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       { l: "معاهم أوردر", v: c.ord, c: "c-info" }, { l: "ساعات مجدول / فعلي", v: fmtHM(c.sched) + " / " + fmtHM(c.worked) },
     ]);
     renderLiveSortBar();
+    markKpiCards();
     var list = liveFiltered(items), shown = list.slice(0, S.live.limit);
     $("live-count").textContent = "عرض " + shown.length + " من " + list.length + " (إجمالي " + n + ")";
     var nf = ["status", "zone", "mgr", "sup", "flag"].filter(function (k) { return nact(S.live[k]); }).length + (S.live.sortField ? 1 : 0);
@@ -1424,6 +1440,13 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
         var left = contractDaysLeft(r), m = r.matchedBy;
         return [r.name, r.id, r.phone, r.nid, r.zone, r.supName, r.supPhone, r.mgrName, r.vehicle, r.startingPoints, r.endDate, left === null ? "" : left, r.contractState, r.missing ? "مفقود" : "", r.missingBy || "", r.riderStatus, m === "nid" ? "بالرقم القومي" : m === "code" ? "بالكود" : "غير مسكن"];
       }));
+  });
+
+  $("live-kpis").addEventListener("click", function (e) {
+    var card = e.target; while (card && card.parentNode !== this) card = card.parentNode;
+    var f = card && kpiOf(card); if (!f) return;
+    var on = kpiOn(f); S.live.status = []; S.live.flag = []; if (!on) S.live[f[1]] = [f[2]];
+    S.live.limit = PAGE; renderLive();
   });
 
   $("live-q").addEventListener("input", function (e) { S.live.q = e.target.value; S.live.limit = PAGE; renderLive(); });
