@@ -175,6 +175,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
 .card{padding:7px 9px!important;margin-bottom:5px!important}.kpis{gap:4px!important;margin-bottom:4px!important}.kpis>*{padding:3px 6px!important}.meta{margin-top:2px!important}.days{margin-top:3px!important;gap:3px!important}.card-foot{margin-top:4px!important;padding-top:4px!important}
 .sheet.tx-inline{position:static!important;transform:none!important;max-height:60vh;border:1px solid rgba(128,128,128,.4);border-radius:12px;margin-bottom:6px;box-shadow:none}
 </style>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -217,6 +218,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       <div class="toolbar">
         <input id="live-q" type="search" placeholder="بحث بالكود أو الاسم أو الهاتف..." />
         <button id="live-filter-btn" class="btn">⚙️ فلتر<span id="live-filter-n" class="n hidden"></span></button>
+<button id="live-dl-btn" class="btn" type="button" aria-label="تنزيل">⬇️</button>
         <button id="live-sum-btn" class="btn" aria-label="ملخص">📊</button>
       </div>
       <div id="live-sort-bar" class="sort-bar" aria-label="فرز اللايف"></div>
@@ -229,6 +231,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       <div class="toolbar">
         <input id="ss-q" type="search" placeholder="بحث بكود الطيار أو الاسم..." />
         <button id="ss-filter-btn" class="btn">⚙️ فلتر<span id="ss-filter-n" class="n hidden"></span></button>
+<button id="ss-dl-btn" class="btn" type="button" aria-label="تنزيل">⬇️</button>
       </div>
       <div id="ss-count" class="sub count"></div>
       <div id="ss-list"></div>
@@ -239,6 +242,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       <div class="toolbar">
         <input id="hc-q" type="search" placeholder="بحث بـ ID (أكتر من ID) أو الاسم أو التليفون أو البطاقة..." />
         <button id="hc-filter-btn" class="btn">⚙️ فلتر<span id="hc-filter-n" class="n hidden"></span></button>
+<button id="hc-dl-btn" class="btn" type="button" aria-label="تنزيل">⬇️</button>
       </div>
       <div id="hc-count" class="sub count"></div>
       <div id="hc-list"></div>
@@ -281,6 +285,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
     { key: "status", label: "الحالة" },
     { key: "utr", label: "UTR" },
     { key: "shift", label: "الشفت" },
+    { key: "duration", label: "المدة" },
     { key: "break", label: "البريكات" },
     { key: "wallet", label: "المحفظة" },
   ];
@@ -554,7 +559,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       S.demo = false; S.auth = { user: user, pin: pin };
       if (remember) lsSet(KEYS.creds, JSON.stringify({ user: user, pin: pin })); else lsDel(KEYS.creds);
       resetData(); ingestLive(data); showApp(); setTab("live"); startTimer();
-      toast("مرحباً " + (S.user.name || ""));
+      toast("مرحباً " + (S.user.code || S.user.name || ""));
     }).catch(function (err) { showLogin(err.message || String(err)); })
       .then(function () { btn.disabled = false; btn.textContent = "دخول"; });
   }
@@ -592,7 +597,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
   }
   function renderSheetSync() {
     if (!S.user) return;
-    var base = (S.user.name || "") + " • " + (ROLE_LABELS[S.user.role] || S.user.role);
+    var base = (S.user.code || S.user.name || "") + " • " + (ROLE_LABELS[S.user.role] || S.user.role);
     var banner = $("live-banner");
     if (S.demo || S.liveAgeSec === null || S.liveAgeSec === undefined || !S.liveSyncedAt) {
       $("tb-sub").textContent = base + (S.lastSync ? " • مزامنة " + S.lastSync : "");
@@ -686,10 +691,20 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       var ub = b.mt.utr === null ? -Infinity : b.mt.utr;
       return (ua - ub) * mul;
     }
+    if (field === "duration") {
+      var da = a.mt.sched === null ? -Infinity : a.mt.sched;
+      var db = b.mt.sched === null ? -Infinity : b.mt.sched;
+      return (da - db) * mul;
+    }
     if (field === "shift") {
-      var sa = a.mt.sched === null ? -Infinity : a.mt.sched;
-      var sb = b.mt.sched === null ? -Infinity : b.mt.sched;
-      return (sa - sb) * mul;
+      var start = function (v) {
+        var t = String(v || "").match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|ص|م)?/i);
+        if (!t) return mul === 1 ? 9999 : -1;
+        var h = Number(t[1]);
+        if (t[3]) h = (h % 12) + (/pm|م/i.test(t[3]) ? 12 : 0);
+        return h * 60 + Number(t[2]);
+      };
+      return (start(a.row[7]) - start(b.row[7])) * mul;
     }
     if (field === "break") {
       var ba = a.mt.brk === null ? -Infinity : a.mt.brk;
@@ -1117,8 +1132,8 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
       (role === "Admin" || role === "Admin_View" || role === "Monitoring_Supervisor" || role === "Regional_Manager" ? msBlockHtml("h-mgr", "مدير المنطقة", col(function (r) { return r.mgrName; }), h.mgr) : "") +
       (role !== "Supervisor" ? msBlockHtml("h-sup", "المشرف", initialSups, h.sup) : "") +
       msBlockHtml("h-vehicle", "المركبة", col(function (r) { return r.vehicle; }), h.vehicle) +
-      (canAdmin ? '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" +
-        '<label class="fl">التسكين</label><select id="h-assign">' + optHtml([{ v: "incomplete", t: "ناقص التسكين (مشرف / مدير / زون)" }, { v: "complete", t: "مسكن بالكامل" }], h.assign, "كل التسكين") + "</select>" : "") +
+      (canAdmin || role === "Admin_View" ? '<label class="fl">المفقودين</label><select id="h-missing">' + optHtml([{ v: "no", t: "غير المفقودين" }, { v: "yes", t: "المفقودين فقط" }], h.missing, "مفقود وغير مفقود") + "</select>" : "") +
+      (canAdmin ? '<label class="fl">التسكين</label><select id="h-assign">' + optHtml([{ v: "incomplete", t: "ناقص التسكين (مشرف / مدير / زون)" }, { v: "complete", t: "مسكن بالكامل" }], h.assign, "كل التسكين") + "</select>" : "") +
       '<div class="sh-actions"><button class="btn" id="h-clear">مسح</button><button class="btn primary" id="h-apply" style="width:auto">تطبيق</button></div>';
     openSheet("فلاتر الهيدكاونت", html, function () {
       msBlockWire($("sh-body"));
@@ -1300,7 +1315,7 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
     var dark = document.documentElement.getAttribute("data-theme") === "dark";
     var standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
     var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent || "");
-    var html = '<div class="card"><div class="name">' + esc(S.user.name || "") + '</div><div class="meta"><span>' + esc(ROLE_LABELS[S.user.role] || S.user.role) + '</span><span class="ltr">' + esc(S.user.code || "") + "</span>" + (S.user.managerName ? "<span>🏢 " + esc(S.user.managerName) + "</span>" : "") + "</div></div>" +
+    var html = '<div class="card"><div class="name">' + esc(S.user.code || S.user.name || "") + '</div><div class="meta"><span>' + esc(ROLE_LABELS[S.user.role] || S.user.role) + '</span><span class="ltr">' + esc(S.user.code || "") + "</span>" + (S.user.managerName ? "<span>🏢 " + esc(S.user.managerName) + "</span>" : "") + "</div></div>" +
       '<div class="card"><div class="row between"><div><b>آخر مزامنة للايف</b><div class="sub num">' + esc(S.lastSync || "--") + '</div></div><button class="btn sm" id="m-sync">تحديث الآن</button></div></div>' +
       '<div class="card"><div class="row between"><b>المظهر</b><button class="btn sm" id="m-theme">' + (dark ? "☀️ نهاري" : "🌙 ليلي") + "</button></div></div>" +
       (!standalone ? '<div class="card"><b>تثبيت التطبيق</b><div class="sub" style="margin:4px 0 8px">' + (isIOS ? "من متصفح Safari: اضغط زرار المشاركة ثم «إضافة إلى الشاشة الرئيسية»." : installEvt ? "ثبّت التطبيق على الشاشة الرئيسية عشان يفتح بملء الشاشة." : "من قائمة المتصفح (⋮) اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».") + "</div>" + (installEvt ? '<button class="btn sm" id="m-install">تثبيت</button>' : "") + "</div>" : "") +
@@ -1350,7 +1365,68 @@ tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,tran
     $("sh-close").addEventListener("click", function () { closeSheet(); });
     $("backdrop").addEventListener("click", function () { closeSheet(); });
 
-    $("live-q").addEventListener("input", function (e) { S.live.q = e.target.value; S.live.limit = PAGE; renderLive(); });
+    function downloadTable(baseName, headers, rows) {
+      const stamp = new Date().toISOString().slice(0, 10);
+      const clean = rows.map((r) => r.map((v) => (v === undefined || v === null ? "" : v)));
+      if (typeof window !== "undefined" && window.XLSX && window.XLSX.utils && window.XLSX.writeFile) {
+        try {
+          const ws = window.XLSX.utils.aoa_to_sheet([headers].concat(clean));
+          ws["!cols"] = headers.map((h, i) => {
+            let w = String(h).length + 2;
+            clean.slice(0, 200).forEach((r) => { w = Math.max(w, String(r[i]).length + 2); });
+            return { wch: Math.min(40, w) };
+          });
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+          window.XLSX.writeFile(wb, `${baseName}_${stamp}.xlsx`);
+          return "xlsx";
+        } catch (e) {}
+      }
+      const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = ["sep=,", headers.map(esc).join(",")].concat(clean.map((r) => r.map(esc).join(",")));
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${baseName}_${stamp}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      return "csv";
+    }
+
+  /* تنزيل بالفلتر الحالي */
+  function saveSheet(name, headers, data) {
+    if (!data.length) { toast("لا توجد صفوف للتصدير"); return; }
+    toast(downloadTable(name, headers, data) === "xlsx" ? "تم تنزيل ملف Excel" : "تم تنزيل ملف CSV");
+  }
+  $("live-dl-btn").addEventListener("click", function () {
+    saveSheet("tayar_live_3pl", ["Rider_ID", "Name", "Phone", "Zone", "UTR", "Shift_Start", "Shift_End", "Status", "Status_Reason", "Supervisor", "Area_Manager"],
+      liveFiltered(liveItems()).map(function (it) {
+        var c = function (i) { return String(it.row[i] || "").trim(); };
+        return [it.id, c(1), c(2), c(4), c(12), c(7), c(8), c(9), c(10), it.a.supName || "غير مسكن", it.a.mgrName || "--"];
+      }));
+  });
+  $("ss-dl-btn").addEventListener("click", function () {
+    var days = S.ss.days || [], pick = S.ss.dayPick || [], list = ssFilter(false);
+    if (pick.length) list = list.map(function (r) { return dayRow(r, pick); });
+    saveSheet("tayar_shift_selection", ["Rider_ID", "Name", "Phone", "Zone", "Supervisor", "Area_Manager", "Days_Selected", "Total_Hours"].concat(days),
+      list.map(function (r) {
+        return [r.id, r.name, r.phone, r.zone, r.supName, r.mgrName, r.days, r.hours].concat(days.map(function (d) {
+          return r.shifts.filter(function (x) { return x.d === d; }).map(function (x) { return x.s + "-" + x.e + " (" + x.h + "h)"; }).join(" + ");
+        }));
+      }));
+  });
+  $("hc-dl-btn").addEventListener("click", function () {
+    saveSheet("tayar_headcount", ["Name", "Rider_ID", "Phone", "National_ID", "Zone", "Supervisor", "Supervisor_Phone", "Area_Manager", "Vehicle", "Starting_Points", "Contract_End", "Days_Left", "Contract_State", "Missing", "Missing_By", "Rider_Status", "Mapping_Match"],
+      hcFilter(false).map(function (r) {
+        var left = contractDaysLeft(r), m = r.matchedBy;
+        return [r.name, r.id, r.phone, r.nid, r.zone, r.supName, r.supPhone, r.mgrName, r.vehicle, r.startingPoints, r.endDate, left === null ? "" : left, r.contractState, r.missing ? "مفقود" : "", r.missingBy || "", r.riderStatus, m === "nid" ? "بالرقم القومي" : m === "code" ? "بالكود" : "غير مسكن"];
+      }));
+  });
+
+  $("live-q").addEventListener("input", function (e) { S.live.q = e.target.value; S.live.limit = PAGE; renderLive(); });
     $("live-sort-bar").addEventListener("click", function (e) {
       var btn = e.target.closest("[data-sort-field]");
       if (btn) toggleLiveSort(btn.getAttribute("data-sort-field"));
