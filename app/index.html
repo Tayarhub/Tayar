@@ -2092,6 +2092,17 @@ const incomplete = hcIncomplete(r);
       }
     }
 
+    /* الفلترة من مربعات الأرقام */
+    const KPI_FILTERS = { "kpi-working": ["filter-status", "working"], "kpi-late": ["filter-status", "late"], "kpi-break": ["filter-status", "break"], "kpi-issue": ["filter-status", "issue"],
+      "kpi-short-shift": ["filter-flag", "short"], "kpi-long-break": ["filter-flag", "longbreak"], "kpi-wallet-high": ["filter-flag", "wallethigh"], "kpi-orders": ["filter-flag", "hasorder"] };
+    const kpiOn = ([id, v]) => { const a = msVals(id); return a.length === 1 && a[0] === v; };
+    function markKpiCards() {
+      Object.entries(KPI_FILTERS).forEach(([el, f]) => {
+        const card = document.getElementById(el)?.parentElement;
+        if (card) { card.style.outline = kpiOn(f) ? "2px solid var(--brand-bg)" : ""; card.setAttribute("aria-pressed", kpiOn(f)); }
+      });
+    }
+
     function initMultiSelects() {
       msInit("filter-status", { label: "كل الحالات (Status)", unit: "حالات", options: [
         { v: "working", t: "يعمل (Working)" }, { v: "late", t: "متأخر (Late)" }, { v: "break", t: "راحة (Break)" },
@@ -2102,7 +2113,21 @@ const incomplete = hcIncomplete(r);
       msInit("filter-flag", { label: "كل المناديب", unit: "تنبيهات", options: [
         { v: "short", t: "شفت أقل من 8 ساعات" }, { v: "longbreak", t: "بريكات فوق 30 دقيقة" }, { v: "wallethigh", t: "محفظة مرتفعة (2000+)" },
         { v: "walletamber", t: "محفظة 1000 إلى 2000" }, { v: "walletneg", t: "محفظة سالبة" }, { v: "hasorder", t: "معاه أوردر" } ] });
-      msInit("sv-filter-sup", { label: "كل المشرفين", unit: "مشرفين" });
+    Object.entries(KPI_FILTERS).forEach(([el, f]) => {
+      const card = document.getElementById(el)?.parentElement;
+      if (!card) return;
+      card.style.cursor = "pointer"; card.tabIndex = 0; card.setAttribute("role", "button");
+      const toggle = () => {
+        const on = kpiOn(f);
+        ["filter-status", "filter-flag"].forEach((id) => msClear(id));
+        if (!on) { MS[f[0]].selected.add(f[1]); msRenderBtn(f[0]); msRenderList(f[0]); }
+        msFire(f[0]);
+      };
+      card.addEventListener("click", toggle);
+      card.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    });
+
+          msInit("sv-filter-sup", { label: "كل المشرفين", unit: "مشرفين" });
       msInit("sv-filter-mgr", { label: "كل مديري المناطق", unit: "مديرين" });
       msInit("hc-filter-zone", { label: "كل الزونات", unit: "زونات" });
       msInit("hc-filter-supervisor", { label: "كل المشرفين", unit: "مشرفين" });
@@ -2446,6 +2471,7 @@ const incomplete = hcIncomplete(r);
       });
 
       state.filteredRows = matched;
+      markKpiCards();
 
       const fuCount = (state.followupHistory && state.followupHistory.length)
         ? state.followupHistory.length
