@@ -113,7 +113,8 @@ html.dark,[data-theme="dark"]{--tx-bg:#18181b;--tx-fg:#f4f4f5;--tx-hl:#38bdf8}
 button:hover,button:focus-visible,button.tx-on,input:hover,input:focus-visible,input.tx-on,select:hover,select:focus-visible,select.tx-on,tbody tr:hover,tbody tr:focus-visible,tbody tr.tx-on,#kpi-strip .t-card:hover,#kpi-strip .t-card:focus-visible,#kpi-strip .t-card.tx-on,section.grid>.t-card:hover,section.grid>.t-card:focus-visible,section.grid>.t-card.tx-on{outline:2px solid var(--tx-hl)!important;outline-offset:1px;box-shadow:0 0 0 4px color-mix(in srgb,var(--tx-hl) 25%,transparent)!important}
 #kpi-strip .t-card:hover,#kpi-strip .t-card.tx-on,section.grid>.t-card:hover,section.grid>.t-card.tx-on{transform:translateY(-2px);transition:transform .12s;position:relative;z-index:2}
 tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,transparent)!important}
-.tx-live{top:10px}
+.tx-live{bottom:10px}
+#tx-live-slot .tx-live{position:static;width:100%;margin-top:8px;box-shadow:none}
 main{padding:8px!important}.t-card.p-4{padding:8px!important}main .space-y-4>:not([hidden])~:not([hidden]){margin-top:8px!important}
 main td,main th{padding-top:3px!important;padding-bottom:3px!important;padding-left:6px!important;padding-right:6px!important}
 @media(min-width:1024px){aside{width:11rem!important;padding:8px!important;gap:6px!important}aside .t-panel{padding:6px 8px}aside .nav-tab-btn{padding:6px 8px!important;font-size:11px!important}aside .space-y-4>:not([hidden])~:not([hidden]){margin-top:6px!important}}
@@ -294,6 +295,7 @@ main td,main th{padding-top:3px!important;padding-bottom:3px!important;padding-l
               خروج
             </button>
           </div>
+          <div id="tx-live-slot"></div>
         </div>
       </div>
     </aside>
@@ -3474,7 +3476,7 @@ const live=btn("🟢 مين فاتح",async()=>{
     body.innerHTML=d.users.map(u=>'<div class="tx-row"><span>'+(u.ageSec<=180?"🟢":"⚪")+' <b>'+x(u.name)+'</b></span><span>'+x(u.role)+'</span><span>'+(u.ageSec<=180?"فاتح دلوقتي":"من "+(u.ageSec<3600?Math.round(u.ageSec/60)+" دقيقة":Math.round(u.ageSec/3600)+" ساعة"))+'</span></div>').join("")||"مفيش حد";
   }catch(e){body.textContent=e.message;}
 });
-live.classList.add("tx-live");document.body.appendChild(live);
+live.classList.add("tx-live");(document.getElementById("tx-live-slot")||document.body).appendChild(live);
 const vis=()=>live.style.display=/^Admin(_View)?$/.test(role())?"":"none";vis();setInterval(vis,1500);
 
 A.host().append(btn("📸 سكرين",shot),btn("📞 محتاج متابعة",()=>follow(false)));
