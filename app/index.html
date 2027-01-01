@@ -23,8 +23,8 @@
   </script>
   <style>
     :root {
-      --bg-page: #ece9e3;
-      --bg-card: #f6f9fc;
+      --bg-page: #f4f4f5;
+      --bg-card: #ffffff;
       --bg-subtle: #fafafa;
       --bg-muted: #f4f4f5;
       --border-hairline: #e4e4e7;
@@ -107,10 +107,11 @@
 .tx-head{display:flex;justify-content:space-between;align-items:center}
 .tx-box img{width:100%;margin:6px 0;border:1px solid #ccc}
 .tx-live{position:fixed;left:10px;z-index:60;background:var(--tx-bg);color:var(--tx-fg);box-shadow:0 3px 12px rgba(0,0,0,.25)}
-:root{--tx-bg:#fff;--tx-fg:#111;--tx-hl:#e8481c}
-html.dark,[data-theme="dark"]{--tx-bg:#18181b;--tx-fg:#f4f4f5;--tx-hl:#ff6a3d}
+:root{--tx-bg:#fff;--tx-fg:#111;--tx-hl:#2563eb}
+html.dark,[data-theme="dark"]{--tx-bg:#18181b;--tx-fg:#f4f4f5;--tx-hl:#38bdf8}
 button:hover,button:focus-visible,button.tx-on,input:hover,input:focus-visible,input.tx-on,select:hover,select:focus-visible,select.tx-on,tbody tr:hover,tbody tr:focus-visible,tbody tr.tx-on,#kpi-strip .t-card:hover,#kpi-strip .t-card:focus-visible,#kpi-strip .t-card.tx-on,section.grid>.t-card:hover,section.grid>.t-card:focus-visible,section.grid>.t-card.tx-on{outline:2px solid var(--tx-hl)!important;outline-offset:1px;box-shadow:0 0 0 4px color-mix(in srgb,var(--tx-hl) 25%,transparent)!important}
 #kpi-strip .t-card:hover,#kpi-strip .t-card.tx-on,section.grid>.t-card:hover,section.grid>.t-card.tx-on{transform:translateY(-2px);transition:transform .12s;position:relative;z-index:2}
+tbody tr:hover,tbody tr.tx-on{background:color-mix(in srgb,var(--tx-hl) 14%,transparent)!important}
 .tx-live{bottom:10px}
 main{padding:8px!important}.t-card.p-4{padding:8px!important}main .space-y-4>:not([hidden])~:not([hidden]){margin-top:8px!important}
 main td,main th{padding-top:3px!important;padding-bottom:3px!important;padding-left:6px!important;padding-right:6px!important}
@@ -444,7 +445,7 @@ main td,main th{padding-top:3px!important;padding-bottom:3px!important;padding-l
                       <span class="ltr-num text-[10px]" data-sort-ico="shift">↑↓</span>
                     </button>
                   </th>
-                  <th class="py-2 px-2.5 whitespace-nowrap">المدة (مجدول / فعلي)</th>
+                  <th class="py-2 px-2.5 whitespace-nowrap"><button type="button" data-live-sort="duration" class="live-sort-btn inline-flex items-center gap-1 font-black cursor-pointer hover:opacity-80"><span>المدة (مجدول / فعلي)</span><span class="ltr-num text-[10px]" data-sort-ico="duration">↑↓</span></button></th>
                   <th class="py-2 px-2.5 whitespace-nowrap">
                     <button type="button" data-live-sort="break" class="live-sort-btn inline-flex items-center gap-1 font-black cursor-pointer hover:opacity-80">
                       <span>البريكات</span>
@@ -1373,7 +1374,8 @@ main td,main th{padding-top:3px!important;padding-bottom:3px!important;padding-l
       const canMark = role === "Admin";
       const canAssign = canMark;
       const colSpan = canAssign ? 10 : 9;
-      ["hc-filter-missing", "hc-filter-assign"].forEach((id) => document.getElementById(id)?.classList.toggle("hidden", !canAssign));
+      document.getElementById("hc-filter-missing")?.classList.toggle("hidden", !(canAssign || role === "Admin_View"));
+      document.getElementById("hc-filter-assign")?.classList.toggle("hidden", !canAssign);
       document.getElementById("hc-th-select")?.classList.toggle("hidden", !canAssign);
       document.getElementById("hc-kpi-unassigned-wrap")?.classList.toggle("hidden", !canAssign);
 
@@ -2260,7 +2262,7 @@ const incomplete = hcIncomplete(r);
 
       const userNameEl = document.getElementById("current-user-name");
       const userMetaEl = document.getElementById("current-user-meta");
-      if (userNameEl) userNameEl.textContent = state.currentUser.name || state.currentUser.code;
+      if (userNameEl) userNameEl.textContent = state.currentUser.code || state.currentUser.name;
       if (userMetaEl) {
         const mgrPart = state.currentUser.managerName ? ` • ${state.currentUser.managerName}` : "";
         userMetaEl.textContent = `${state.currentUser.code || ""}${mgrPart}`;
@@ -2410,10 +2412,20 @@ const incomplete = hcIncomplete(r);
           if (field === "utr") {
             return ((ma.utr === null ? -Infinity : ma.utr) - (mb.utr === null ? -Infinity : mb.utr)) * mul;
           }
-          if (field === "shift") {
-            return ((ma.sched === null ? -Infinity : ma.sched) - (mb.sched === null ? -Infinity : mb.sched)) * mul;
-          }
-          if (field === "break") {
+          if (field === "duration") {
+          return ((ma.sched === null ? -Infinity : ma.sched) - (mb.sched === null ? -Infinity : mb.sched)) * mul;
+        }
+        if (field === "shift") {
+          const start = (v) => {
+            const t = String(v || "").match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|ص|م)?/i);
+            if (!t) return mul === 1 ? 9999 : -1;
+            let h = Number(t[1]);
+            if (t[3]) h = (h % 12) + (/pm|م/i.test(t[3]) ? 12 : 0);
+            return h * 60 + Number(t[2]);
+          };
+          return (start(a[7]) - start(b[7])) * mul;
+        }
+        if (field === "break") {
             return ((ma.brkMin === null ? -Infinity : ma.brkMin) - (mb.brkMin === null ? -Infinity : mb.brkMin)) * mul;
           }
           if (field === "wallet") {
